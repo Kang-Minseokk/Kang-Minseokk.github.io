@@ -1,0 +1,15 @@
+---
+import GitHubIcon from './GitHubIcon.astro';
+import { AUTHOR, GITHUB_URL } from '../consts';
+---
+<footer>
+  <span>© {new Date().getFullYear()} {AUTHOR}</span>
+  <span class="right"><a href="/rss.xml">RSS</a><GitHubIcon href={GITHUB_URL} size={18} /></span>
+</footer>
+
+<style>
+  footer { max-width: var(--width); margin: 4rem auto 0; padding: 1.5rem 1.25rem 3rem; border-top: 1px solid var(--border);
+    display: flex; justify-content: space-between; color: var(--text-muted); font-size: 0.875rem; }
+  a { color: inherit; }
+  .right { display: flex; align-items: center; gap: 0.9rem; }
+</style>

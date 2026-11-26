@@ -1,0 +1,9 @@
+---
+// 한자·라틴어처럼 원문이 있는 말: 마우스를 올리면 그 자리에서 번역으로 바뀐다.
+// host=false 이면 바깥 요소(data-swap-host)가 hover를 받는다.
+interface Props { original: string; ko: string; en: string; host?: boolean }
+const { original, ko, en, host = true } = Astro.props;
+---
+<span class="swap" data-swap-host={host ? '' : undefined} tabindex={host ? 0 : undefined}>
+  <span class="orig">{original}</span><span class="tr"><span class="i18n" lang="ko">{ko}</span><span class="i18n" lang="en">{en}</span></span>
+</span>

@@ -1,0 +1,22 @@
+---
+import Base from '../../layouts/Base.astro';
+import Bi from '../../components/Bi.astro';
+import { getPosts } from '../../utils';
+const posts = await getPosts();
+const counts = new Map<string, number>();
+posts.forEach((p) => p.data.tags.forEach((t) => counts.set(t, (counts.get(t) ?? 0) + 1)));
+const tags = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ko'));
+---
+<Base title="태그" titleEn="Tags" description="태그별 글 모아보기">
+  <h1 class="page-title"><Bi ko="태그" en="Tags" /></h1>
+  <div class="cloud">
+    {tags.map(([t, n]) => <a href={`/tags/${encodeURIComponent(t)}/`}>#{t} <span>{n}</span></a>)}
+  </div>
+</Base>
+
+<style>
+  .cloud { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+  .cloud a { padding: 0.3rem 0.85rem; border: 1px solid var(--border); border-radius: 999px; text-decoration: none; color: var(--text); }
+  .cloud a:hover { border-color: var(--accent); color: var(--accent); }
+  .cloud span { color: var(--text-muted); font-size: 0.85em; margin-left: 0.2rem; }
+</style>

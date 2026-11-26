@@ -1,0 +1,6 @@
+---
+// 한국어/영어 두 벌을 함께 렌더링하고, 현재 언어만 CSS로 보여 준다.
+interface Props { ko: string; en: string }
+const { ko, en } = Astro.props;
+---
+<span class="i18n" lang="ko">{ko}</span><span class="i18n" lang="en">{en}</span>

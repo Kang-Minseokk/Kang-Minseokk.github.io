@@ -1,0 +1,27 @@
+---
+import Base from '../../layouts/Base.astro';
+import Bi from '../../components/Bi.astro';
+import Swap from '../../components/Swap.astro';
+import PostList from '../../components/PostList.astro';
+import { getPosts } from '../../utils';
+import { CATEGORIES, CATEGORY_KEYS } from '../../categories';
+
+export function getStaticPaths() {
+  return CATEGORY_KEYS.map((category) => ({ params: { category } }));
+}
+const { category } = Astro.params as { category: keyof typeof CATEGORIES };
+const c = CATEGORIES[category];
+const posts = (await getPosts()).filter((p) => p.data.category === category);
+---
+<Base title={`${c.hanja} · ${c.label.ko}`} titleEn={`${c.hanja} · ${c.label.en}`} description={c.desc.ko}>
+  <h1 class="page-title">
+    <Swap original={c.hanja} ko={`${c.reading.ko} · ${c.label.ko}`} en={`${c.meaning.en} · ${c.label.en}`} />
+  </h1>
+  <p class="desc"><Bi ko={c.desc.ko} en={c.desc.en} /></p>
+  {posts.length ? <PostList posts={posts} /> : <p class="desc"><Bi ko="아직 글이 없습니다." en="No posts yet." /></p>}
+  <p><a href="/posts/"><Bi ko="← 모든 기록" en="← All notes" /></a></p>
+</Base>
+
+<style>
+  .desc { color: var(--text-muted); margin-top: -0.5rem; }
+</style>

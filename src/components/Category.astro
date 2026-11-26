@@ -1,0 +1,18 @@
+---
+import Swap from './Swap.astro';
+import { CATEGORIES, type CategoryKey } from '../categories';
+interface Props { category: CategoryKey }
+const { category } = Astro.props;
+const c = CATEGORIES[category];
+---
+<a class="cat" href={`/category/${category}/`} data-swap-host aria-label={`${c.reading.ko}, ${c.label.ko} / ${c.label.en}`}>
+  <Swap host={false} original={c.hanja} ko={`${c.reading.ko} · ${c.label.ko}`} en={`${c.meaning.en} · ${c.label.en}`} />
+</a>
+
+<style>
+  .cat {
+    display: inline-block; font-size: 0.85rem; font-weight: 600; letter-spacing: 0.05em;
+    color: var(--text); text-decoration: none; padding: 0.05rem 0.55rem; border: 1px solid var(--border); border-radius: 6px;
+  }
+  .cat:hover, .cat:focus-visible { border-color: var(--accent); color: var(--accent); }
+</style>

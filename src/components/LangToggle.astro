@@ -1,0 +1,25 @@
+<button id="lang-toggle" type="button" aria-label="Language / 언어">
+  <span class="k">한</span><span class="s">/</span><span class="e">EN</span>
+</button>
+
+<script>
+  document.getElementById('lang-toggle')?.addEventListener('click', () => {
+    const d = document.documentElement;
+    const next = d.dataset.lang === 'en' ? 'ko' : 'en';
+    d.dataset.lang = next;
+    d.lang = next;
+    localStorage.setItem('lang', next);
+    document.title = (next === 'en' ? d.dataset.titleEn : d.dataset.titleKo) ?? document.title;
+  });
+</script>
+
+<style>
+  button {
+    display: inline-flex; align-items: center; gap: 0.2rem; height: 2.25rem; padding: 0 0.55rem;
+    border: 0; border-radius: 999px; background: transparent; color: var(--text-muted); cursor: pointer;
+    font: inherit; font-size: 0.85rem; letter-spacing: 0.02em;
+  }
+  button:hover { background: var(--bg-subtle); color: var(--text); }
+  .s { opacity: 0.4; }
+  :global(html:not([data-lang='en'])) .k, :global(html[data-lang='en']) .e { color: var(--text); font-weight: 700; }
+</style>

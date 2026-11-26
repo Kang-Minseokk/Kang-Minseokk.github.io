@@ -1,0 +1,35 @@
+---
+import Bi from './Bi.astro';
+import Swap from './Swap.astro';
+import { mottos } from '../data/profile';
+const items = [...mottos].sort((a, b) => b.date.localeCompare(a.date));
+---
+<ol>
+  {items.map((m, i) => (
+    <li class:list={{ current: i === 0 }} data-reveal style={`--i:${i}`}>
+      <span class="dot" aria-hidden="true"></span>
+      <div class="row">
+        <time>{m.date.replace('-', '.')}</time>
+        <strong>
+          <Swap original={m.text} ko={`${m.reading.ko} · ${m.meaning.ko}`} en={`${m.reading.en} · ${m.meaning.en}`} />
+        </strong>
+        {i === 0 && <span class="badge"><Bi ko="현재" en="Now" /></span>}
+      </div>
+      {m.note && <p><Bi ko={m.note.ko} en={m.note.en} /></p>}
+    </li>
+  ))}
+</ol>
+
+<style>
+  ol { list-style: none; margin: 0; padding: 0 0 0 1.4rem; position: relative; }
+  ol::before { content: ''; position: absolute; left: 0.4rem; top: 0.9rem; bottom: 0.9rem; width: 2px; background: var(--border); }
+  li { position: relative; padding: 0.35rem 0; }
+  .dot { position: absolute; left: -1.4rem; top: 1.05rem; width: 0.85rem; height: 0.85rem; border-radius: 50%;
+    background: var(--bg); border: 2px solid var(--text-muted); }
+  .current .dot { background: var(--accent); border-color: var(--accent); }
+  .row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.6rem; }
+  time { font-size: 0.85rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+  strong { font-size: 1.15rem; }
+  .badge { font-size: 0.72rem; padding: 0 0.5rem; border-radius: 999px; background: var(--accent); color: var(--bg); }
+  p { margin: 0.1rem 0 0; color: var(--text-muted); font-size: 0.95rem; line-height: 1.6; }
+</style>

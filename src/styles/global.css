@@ -1,0 +1,87 @@
+:root {
+  --bg: #ffffff; --bg-subtle: #f3f4f6; --text: #1f2328; --text-muted: #636c76;
+  --border: #e5e7eb; --accent: #2563eb; --width: 46rem;
+  --header-h: 3.75rem;
+  --font: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif;
+  --mono: ui-monospace, 'SF Mono', 'D2Coding', Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+[data-theme='dark'] {
+  --bg: #0f1115; --bg-subtle: #1a1d24; --text: #e6e8eb; --text-muted: #9aa3ae;
+  --border: #272b33; --accent: #6ea8ff;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: var(--header-h); }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font-family: var(--font); font-size: 1.0625rem; line-height: 1.8;
+  word-break: keep-all; overflow-wrap: break-word;
+}
+main { max-width: var(--width); margin: 0 auto; padding: 2.5rem 1.25rem 0; }
+a { color: var(--accent); }
+h1, h2, h3 { line-height: 1.35; letter-spacing: -0.01em; }
+.page-title { font-size: 2rem; margin: 0 0 1.5rem; }
+
+/* 본문 (Markdown) */
+.prose h2 { font-size: 1.55rem; margin: 2.8rem 0 1rem; padding-bottom: 0.3rem; border-bottom: 1px solid var(--border); }
+.prose h3 { font-size: 1.25rem; margin: 2.2rem 0 0.8rem; }
+.prose p, .prose ul, .prose ol { margin: 1.1rem 0; }
+.prose img { max-width: 100%; height: auto; border-radius: 8px; }
+.prose blockquote { margin: 1.5rem 0; padding: 0.1rem 1.1rem; border-left: 4px solid var(--border); color: var(--text-muted); }
+.prose hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
+.prose table { border-collapse: collapse; width: 100%; display: block; overflow-x: auto; }
+.prose th, .prose td { border: 1px solid var(--border); padding: 0.5rem 0.8rem; }
+.prose th { background: var(--bg-subtle); }
+.prose :not(pre) > code {
+  font-family: var(--mono); font-size: 0.88em; background: var(--bg-subtle);
+  padding: 0.15em 0.4em; border-radius: 5px;
+}
+.prose pre {
+  font-family: var(--mono); font-size: 0.9rem; line-height: 1.65; word-break: normal;
+  padding: 1rem 1.2rem; border-radius: 10px; overflow-x: auto; border: 1px solid var(--border);
+}
+.prose pre code { font-family: inherit; }
+/* Shiki 듀얼 테마 */
+[data-theme='dark'] .astro-code, [data-theme='dark'] .astro-code span {
+  color: var(--shiki-dark) !important; background-color: var(--shiki-dark-bg) !important;
+}
+.katex-display { overflow-x: auto; overflow-y: hidden; padding: 0.3rem 0; }
+.katex { font-size: 1.08em; }
+
+/* 스크롤 시 나타나는 효과 (모션 최소화 설정에서는 비활성) */
+@media (prefers-reduced-motion: no-preference) {
+  .js [data-reveal]:not(.in) { opacity: 0; }
+  .js [data-reveal].in { animation: reveal 0.6s ease backwards; animation-delay: calc(var(--i, 0) * 80ms); }
+  @keyframes reveal { from { opacity: 0; transform: translateY(16px); } }
+}
+
+/* 한국어/영어 전환: 현재 언어가 아닌 쪽을 숨긴다 */
+html:not([data-lang='en']) .i18n[lang='en'], html[data-lang='en'] .i18n[lang='ko'] { display: none; }
+html[data-lang='en'] [data-tip-en]::after { content: attr(data-tip-en); }
+
+/* 한자·라틴어 hover 시 제자리 번역 (swap) */
+.swap { display: inline-grid; align-items: baseline; cursor: default; outline: none; }
+a .swap { cursor: pointer; }
+.swap > .orig, .swap > .tr { grid-area: 1 / 1; }
+.swap .tr { display: none; }
+/* hover 중에도 원문은 보이지 않게 자리만 남긴다 → 영역이 "원문·번역 중 넓은 쪽"으로 유지되어
+   번역이 더 짧아도 마우스가 영역 밖으로 밀려나 깜빡이지 않는다 */
+[data-swap-host]:is(:hover, :focus-visible) .orig { visibility: hidden; }
+[data-swap-host]:is(:hover, :focus-visible) .tr { display: inline; font-family: var(--font); text-transform: none; letter-spacing: normal; }
+
+/* 번역이 나타날 때 서서히 떠오르는 효과 (동작 줄이기 설정에서는 없음) */
+@media (prefers-reduced-motion: no-preference) {
+  [data-swap-host]:is(:hover, :focus-visible) .tr { animation: sw-fade 0.8s ease; }
+  @keyframes sw-fade { from { opacity: 0; } }
+}
+
+
+/* 타이틀 한국어 번역용 바탕체(고운바탕 700). 타이틀 문구의 글자만 잘라 낸 4KB 서브셋이다.
+   번역 문구를 바꾸면 아래 명령으로 다시 만든다 (--text 안의 글자를 새 문구로):
+   pyftsubset node_modules/@fontsource/gowun-batang/files/gowun-batang-korean-700-normal.woff \
+     --text="로마는 하루아침에 이루어지지 않았다 로마" --flavor=woff --output-file=public/fonts/gowun-batang-title-ko.woff
+   (npm i @fontsource/gowun-batang 가 필요) */
+@font-face { font-family: 'Title KR'; src: url('/fonts/gowun-batang-title-ko.woff') format('woff'); font-weight: 700; font-display: swap; }

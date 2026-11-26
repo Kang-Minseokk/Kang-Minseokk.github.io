@@ -1,0 +1,31 @@
+---
+// 한 줄씩 나타나고 **키워드**에 형광펜이 순서대로 칠해지는 문구 블록 (한국어/영어 두 벌)
+import type { L } from '../i18n';
+interface Props { lines: L[]; size?: string; quote?: boolean }
+const { lines, size = '1.3rem', quote = false } = Astro.props;
+// 문구 전체에서 왼쪽→오른쪽, 위→아래 순서로 하이라이트 순번을 매김 (언어별로 따로)
+const n = { ko: 0, en: 0 };
+const langs = ['ko', 'en'] as const;
+---
+<div class:list={['statement', { quote }]} style={`--size:${size}`} data-reveal-group>
+  {lines.map((line, i) => (
+    <p data-reveal style={`--i:${i * 3}`}>
+      {langs.map((lang) => (
+        <span class="i18n" lang={lang}>
+          {line[lang].split('**').map((t, k) => (k % 2 ? <mark style={`--k:${n[lang]++}`}>{t}</mark> : t))}
+        </span>
+      ))}
+    </p>
+  ))}
+</div>
+
+<style>
+  .statement p { margin: 0 0 0.15rem; font-size: var(--size); font-weight: 600; line-height: 1.6; letter-spacing: -0.01em; }
+  mark { color: inherit; background: linear-gradient(transparent 58%, color-mix(in srgb, var(--accent) 30%, transparent) 58%) no-repeat; background-size: 100% 100%; }
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.js) mark { background-size: 0% 100%; transition: background-size 0.7s ease calc(0.7s + var(--k, 0) * 0.8s); }
+    :global(.js) p.in mark { background-size: 100% 100%; }
+  }
+  .quote p:first-child::before { content: '\201C'; color: var(--accent); }
+  .quote p:last-child::after { content: '\201D'; color: var(--accent); }
+</style>

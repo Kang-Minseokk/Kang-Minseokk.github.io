@@ -1,0 +1,72 @@
+---
+import 'katex/dist/katex.min.css';
+import '@fontsource/cinzel/latin-600.css';
+// 타이틀 번역용 세리프: 영어는 가라몬드 이탤릭 (한국어 바탕체는 global.css의 'Title KR')
+import '@fontsource/cormorant-garamond/latin-600-italic.css';
+import '../styles/global.css';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import { SITE_TITLE, SITE_DESCRIPTION } from '../consts';
+
+interface Props { title?: string; titleEn?: string; description?: string }
+const { title, titleEn = title, description = SITE_DESCRIPTION } = Astro.props;
+const fullTitle = title ? `${title} · ${SITE_TITLE}` : SITE_TITLE;
+const fullTitleEn = titleEn ? `${titleEn} · ${SITE_TITLE}` : SITE_TITLE;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+---
+<!doctype html>
+<html lang="ko" data-title-ko={fullTitle} data-title-en={fullTitleEn}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="alternate" type="application/rss+xml" title={SITE_TITLE} href="/rss.xml" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+    <script is:inline>
+      (() => {
+        const saved = localStorage.getItem('theme');
+        const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        document.documentElement.classList.add('js');
+        // 언어: 저장된 선택 > 브라우저 언어(한국어면 ko, 아니면 en)
+        const d = document.documentElement;
+        const savedLang = localStorage.getItem('lang');
+        const lang = savedLang || ((navigator.language || '').toLowerCase().startsWith('ko') ? 'ko' : 'en');
+        d.dataset.lang = lang;
+        d.lang = lang;
+        document.title = lang === 'en' ? d.dataset.titleEn : d.dataset.titleKo;
+      })();
+    </script>
+  </head>
+  <body>
+    <Header />
+    <main><slot /></main>
+    <Footer />
+    <script>
+      const show = (el: Element) => {
+        el.classList.add('in');
+        el.querySelectorAll('[data-reveal]').forEach((c) => c.classList.add('in'));
+      };
+      const make = (opts: IntersectionObserverInit) =>
+        new IntersectionObserver((entries, obs) => {
+          entries.forEach((e) => { if (e.isIntersecting) { show(e.target); obs.unobserve(e.target); } });
+        }, opts);
+
+      // 일반 요소: 화면 하단 가장자리를 조금 벗어나 보이기 시작할 때
+      const io = make({ threshold: 0.15, rootMargin: '0px 0px -10% 0px' });
+      // 그룹(data-reveal-group): 전체의 90%가 화면 아래 25%를 제외한 영역에 들어왔을 때
+      const groupIo = make({ threshold: 0.9, rootMargin: '0px 0px -25% 0px' });
+
+      document.querySelectorAll('[data-reveal]').forEach((el) => {
+        if (!el.closest('[data-reveal-group]')) io.observe(el);
+      });
+      document.querySelectorAll('[data-reveal-group]').forEach((el) => groupIo.observe(el));
+    </script>
+  </body>
+</html>

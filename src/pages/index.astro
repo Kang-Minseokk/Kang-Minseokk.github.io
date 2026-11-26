@@ -1,0 +1,146 @@
+---
+import Base from '../layouts/Base.astro';
+import PostList from '../components/PostList.astro';
+import Statement from '../components/Statement.astro';
+import Bi from '../components/Bi.astro';
+import GitHubIcon from '../components/GitHubIcon.astro';
+import MottoHistory from '../components/MottoHistory.astro';
+import { getPosts } from '../utils';
+import { profile, mottoTitle } from '../data/profile';
+const posts = (await getPosts()).slice(0, 3);
+---
+<Base>
+  <section class="page" data-page="1">
+    <div class="p1-body">
+      <div class="welcome"><Statement lines={profile.welcome} size="1.55rem" /></div>
+
+      <h2 class="section">Recent Posts</h2>
+      <PostList posts={posts} compact />
+      <a class="more-link" href="/posts/" aria-label="모든 글 보기">More <span aria-hidden="true">→</span></a>
+    </div>
+
+    <a class="cue" href="#about" aria-label="아래로: About">
+      <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+    </a>
+  </section>
+
+  <section class="page" data-page="2" id="about">
+    <div class="p2-body">
+      <h2 class="section">About</h2>
+
+      <div class="vision"><Statement lines={profile.vision} quote /></div>
+
+      <dl>
+        {profile.recentTopics.length > 0 && (<><dt><Bi ko="최근 관심 주제" en="Recent interests" /></dt><dd><ul class="chips">{profile.recentTopics.map((s, i) => <li data-reveal style={`--i:${i}`}><Bi ko={s.ko} en={s.en} /></li>)}</ul></dd></>)}
+        {profile.interests.length > 0 && (<><dt><Bi ko="관심 분야" en="Interests" /></dt><dd><ul class="chips">{profile.interests.map((s, i) => <li data-reveal style={`--i:${i}`}><Bi ko={s.ko} en={s.en} /></li>)}</ul></dd></>)}
+        {profile.ideal.ko && (<><dt><Bi ko="지향점" en="Aspiration" /></dt><dd class="ideal"><Bi ko={profile.ideal.ko} en={profile.ideal.en} /></dd></>)}
+        {profile.likes.length > 0 && (<><dt><Bi ko="좋아하는 것" en="Likes" /></dt><dd><ul class="chips">{profile.likes.map((s, i) => <li data-reveal style={`--i:${i}`}><Bi ko={s.ko} en={s.en} /></li>)}</ul></dd></>)}
+        <dt>Contact</dt>
+        <dd class="contact"><GitHubIcon href={profile.contact.github} /><span class="sep" aria-hidden="true"></span><span>{profile.contact.email}</span></dd>
+      </dl>
+      <a class="more-link" href="/roadmap/">More <span aria-hidden="true">→</span></a>
+
+      <h2 id="principles" class="section principles">{mottoTitle}</h2>
+      <MottoHistory />
+    </div>
+  </section>
+</Base>
+
+<script>
+  // 첫 화면이 위로 사라지며 흐려지고, 아래 화면이 흐림에서 선명하게 나타나는 스크롤 연동 효과.
+  // - 스크롤 위치에만 연동되므로 되돌아갈 때도 같은 방식이고, 스크롤을 가두거나 끌어당기지 않는다(스냅 없음).
+  // - 휠처럼 뚝뚝 끊기는 입력에서도 부드럽게 보이도록, 효과 값이 스크롤 값을 천천히 따라간다(보간).
+  const p1 = document.querySelector<HTMLElement>('[data-page="1"]');
+  const p2 = document.querySelector<HTMLElement>('[data-page="2"]');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  if (p1 && p2 && !reduce) {
+    const clamp = (v: number) => Math.min(1, Math.max(0, v));
+    const ease = (t: number) => t * t * (3 - 2 * t); // 시작과 끝이 완만하게
+    let target = 0;
+    let cur = 0;
+    let raf = 0;
+
+    const measure = () => {
+      const vh = innerHeight;
+      return ease(clamp((vh - p2.getBoundingClientRect().top) / (vh * 0.85)));
+    };
+
+    const apply = (t: number) => {
+      p1.style.opacity = String(1 - t * 0.95);
+      p1.style.transform = t > 0 ? `translate3d(0, ${(-t * 36).toFixed(1)}px, 0)` : 'none';
+
+      p2.style.opacity = String(0.08 + 0.92 * t);
+      p2.style.filter = t >= 0.999 ? 'none' : `blur(${((1 - t) * 12).toFixed(1)}px)`;
+      p2.style.transform = t >= 0.999 ? 'none' : `translate3d(0, ${((1 - t) * 40).toFixed(1)}px, 0)`;
+    };
+
+    const frame = () => {
+      raf = 0;
+      const diff = target - cur;
+      cur = Math.abs(diff) < 0.002 ? target : cur + diff * 0.18;
+      apply(cur);
+      if (cur !== target) raf = requestAnimationFrame(frame);
+    };
+
+    const onScroll = () => {
+      target = measure();
+      if (!raf) raf = requestAnimationFrame(frame);
+    };
+
+    addEventListener('scroll', onScroll, { passive: true });
+    addEventListener('resize', onScroll);
+    target = cur = measure(); // 처음 로드/새로고침 위치에서는 보간 없이 바로 맞춘다
+    apply(cur);
+  }
+
+  // 두 장면이 각각 한 화면에 모두 들어올 때만 장면 단위로 고정(스냅)한다.
+  // 화면이 너무 작아 내용이 넘치면 스냅을 끄고 자유롭게 스크롤하게 둔다(내용이 잘리지 않도록).
+  if (p1 && p2 && !reduce) {
+    const html = document.documentElement;
+    const setSnap = () => {
+      const avail = innerHeight - p1.getBoundingClientRect().top - scrollY;
+      html.classList.toggle('paged', p1.offsetHeight <= avail + 1 && p2.offsetHeight <= avail + 1);
+    };
+    setSnap();
+    addEventListener('resize', setSnap);
+    document.fonts?.ready.then(setSnap);
+  }
+</script>
+
+<style>
+  .section { font-size: 1.75rem; font-weight: 800; letter-spacing: -0.02em; color: var(--text); margin: 0; padding-bottom: 0.6rem; border-bottom: 2px solid var(--text); }
+  .page { min-height: calc(100svh - var(--header-h)); padding: 1rem 0; position: relative; display: flex; flex-direction: column; will-change: opacity, transform; }
+  .p1-body { flex: 1; display: flex; flex-direction: column; justify-content: center; width: 100%; }
+  .p2-body { margin: auto 0; width: 100%; }
+  .principles { margin-top: 2.2rem; margin-bottom: 0.6rem; }
+  .welcome { margin: 0 0 1.8rem; }
+  .vision { margin: 1.1rem 0 0.2rem; }
+  .cue { position: absolute; bottom: 0.3rem; left: 50%; margin-left: -1.6rem; color: var(--text-muted); display: inline-flex; padding: 0.4rem; border-radius: 50%; }
+  .cue:hover { color: var(--text); }
+  @media (prefers-reduced-motion: no-preference) {
+    .cue { animation: bob 1.8s ease-in-out infinite; }
+    @keyframes bob { 50% { transform: translateY(6px); } }
+  }
+  .more-link { align-self: flex-start; display: inline-block; margin-top: 1rem; font-weight: 600; text-decoration: none; }
+  .more-link span { display: inline-block; transition: transform 0.25s; }
+  .more-link:hover span { transform: translateX(6px); }
+  dl { display: grid; grid-template-columns: 6rem 1fr; gap: 0.6rem 1rem; margin: 1rem 0 0; }
+  dt { color: var(--text-muted); font-size: 0.95rem; padding-top: 0.15rem; }
+  dd { margin: 0; }
+  .contact { display: flex; align-items: center; gap: 0.9rem; flex-wrap: wrap; }
+  /* Contact 안에서 종류(GitHub · 이메일)를 나누는 세로 구분선 */
+  .sep { width: 1px; height: 1.2rem; background: color-mix(in srgb, var(--text-muted) 55%, transparent); }
+  .ideal { white-space: pre-line; }
+  .chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.45rem; }
+  .chips li { padding: 0.05rem 0.75rem; border: 1px solid var(--border); border-radius: 999px; font-size: 0.95rem; transition: transform 0.2s, border-color 0.2s, color 0.2s; }
+  .chips li:hover { transform: translateY(-3px); border-color: var(--accent); color: var(--accent); }
+  @media (max-width: 30rem) { dl { grid-template-columns: 1fr; gap: 0.3rem; } dd { margin-bottom: 0.8rem; } }
+</style>
+
+<style is:global>
+  main { padding-top: 0; }
+  html.paged { scroll-snap-type: y mandatory; }
+  html.paged [data-page] { scroll-snap-align: start; scroll-snap-stop: always; }
+  html.paged footer { scroll-snap-align: end; }
+</style>
