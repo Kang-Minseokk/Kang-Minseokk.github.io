@@ -12,6 +12,7 @@ const posts = defineCollection({
     description_en: z.string().optional(),
     pubDate: z.coerce.date(),
     updatedDate: z.coerce.date().optional(),
+    thumbnail: z.string().optional(), // 예: '/images/posts/my-post.jpg' (public/ 아래). 없으면 색 카드가 대신 나온다
     category: z.enum(CATEGORY_KEYS),
     tags: z.array(z.string()).default([]),
     draft: z.boolean().default(false),

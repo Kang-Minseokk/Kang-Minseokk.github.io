@@ -1,7 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Bi from '../../components/Bi.astro';
-import PostList from '../../components/PostList.astro';
+import PostCards from '../../components/PostCards.astro';
 import { getPosts } from '../../utils';
 
 export async function getStaticPaths() {
@@ -17,6 +17,6 @@ const { posts } = Astro.props;
 ---
 <Base title={`#${tag}`} description={`${tag} 태그의 글`}>
   <h1 class="page-title">#{tag}</h1>
-  <PostList posts={posts} />
+  <PostCards posts={posts} />
   <p><a href="/tags/"><Bi ko="← 모든 태그" en="← All tags" /></a></p>
 </Base>

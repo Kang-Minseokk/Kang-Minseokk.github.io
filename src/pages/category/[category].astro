@@ -2,7 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import Bi from '../../components/Bi.astro';
 import Swap from '../../components/Swap.astro';
-import PostList from '../../components/PostList.astro';
+import PostCards from '../../components/PostCards.astro';
 import { getPosts } from '../../utils';
 import { CATEGORIES, CATEGORY_KEYS } from '../../categories';
 
@@ -18,7 +18,7 @@ const posts = (await getPosts()).filter((p) => p.data.category === category);
     <Swap original={c.hanja} ko={`${c.reading.ko} · ${c.label.ko}`} en={`${c.meaning.en} · ${c.label.en}`} />
   </h1>
   <p class="desc"><Bi ko={c.desc.ko} en={c.desc.en} /></p>
-  {posts.length ? <PostList posts={posts} /> : <p class="desc"><Bi ko="아직 글이 없습니다." en="No posts yet." /></p>}
+  {posts.length ? <PostCards posts={posts} /> : <p class="desc"><Bi ko="아직 글이 없습니다." en="No posts yet." /></p>}
   <p><a href="/posts/"><Bi ko="← 모든 기록" en="← All notes" /></a></p>
 </Base>
 

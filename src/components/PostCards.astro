@@ -1,0 +1,84 @@
+---
+// 글 카드 그리드. home: 제목 · 썸네일 · 한 줄 정리 · 날짜만 / full: 분류와 태그까지 (기록, 분류, 태그 페이지)
+import type { CollectionEntry } from 'astro:content';
+import Bi from './Bi.astro';
+import Category from './Category.astro';
+import { dateL } from '../utils';
+interface Props { posts: CollectionEntry<'posts'>[]; variant?: 'home' | 'full' }
+const { posts, variant = 'full' } = Astro.props;
+
+// 썸네일이 없을 때 쓰는 그라데이션 (글 id로 고정 선택)
+const palettes = [
+  ['#ff9a6b', '#d97757'], ['#6dd5c4', '#3b9a8f'], ['#8ab4ff', '#5b7bd5'],
+  ['#c9a0ff', '#8b5cd6'], ['#ffd27a', '#e0a030'], ['#7fd48f', '#3f9b57'],
+];
+const pick = (id: string) => palettes[[...id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % palettes.length];
+---
+<div class:list={['grid', variant]}>
+  {posts.map((p, i) => {
+    const [c1, c2] = pick(p.id);
+    const d = dateL(p.data.pubDate);
+    return (
+      <article class="card" data-reveal style={`--i:${i}`}>
+        <div class="thumb" style={`--c1:${c1};--c2:${c2}`}>
+          {p.data.thumbnail
+            ? <img src={p.data.thumbnail} alt="" loading="lazy" />
+            : <span class="initial" aria-hidden="true">{[...p.data.title][0]}</span>}
+        </div>
+        <div class="body">
+          {variant === 'full' && (
+            <div class="meta">
+              <time datetime={p.data.pubDate.toISOString()}><Bi {...d} /></time>
+              <Category category={p.data.category} />
+            </div>
+          )}
+          <h3><a href={`/posts/${p.id}/`}><Bi ko={p.data.title} en={p.data.title_en ?? p.data.title} /></a></h3>
+          <p class="sum"><Bi ko={p.data.description} en={p.data.description_en ?? p.data.description} /></p>
+          {variant === 'full' && p.data.tags.length > 0 && (
+            <div class="tags">{p.data.tags.map((t) => <a href={`/tags/${encodeURIComponent(t)}/`}>#{t}</a>)}</div>
+          )}
+          {variant === 'home' && (
+            <time class="date" datetime={p.data.pubDate.toISOString()}><Bi {...d} /></time>
+          )}
+        </div>
+      </article>
+    );
+  })}
+</div>
+
+<style>
+  .grid { display: grid; gap: 1.1rem; }
+  .grid.home { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 1.1rem; }
+  .grid.full { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.4rem; }
+
+  .card { position: relative; display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 14px; overflow: hidden; background: var(--bg);
+    transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease; }
+  .card:hover { transform: translateY(-4px); border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); box-shadow: 0 10px 28px -12px rgba(0, 0, 0, 0.35); }
+
+  .thumb { position: relative; aspect-ratio: 16 / 10; overflow: hidden; background: linear-gradient(135deg, var(--c1), var(--c2)); }
+  .full .thumb { aspect-ratio: 2 / 1; }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.5s ease; }
+  .card:hover .thumb img, .card:hover .initial { transform: scale(1.06); }
+  .initial { position: absolute; inset: 0; display: grid; place-items: center; font-size: 3.4rem; font-weight: 800; color: rgba(255, 255, 255, 0.55); transition: transform 0.5s ease; }
+
+  .body { display: flex; flex-direction: column; flex: 1; padding: 0.85rem 0.95rem 0.95rem; }
+  .meta { display: flex; align-items: center; gap: 0.6rem; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.45rem; }
+  .meta :global(.cat) { position: relative; z-index: 2; }
+  h3 { margin: 0; font-size: 1.02rem; line-height: 1.4; letter-spacing: -0.01em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  h3 a { color: var(--text); text-decoration: none; }
+  h3 a::after { content: ''; position: absolute; inset: 0; z-index: 1; } /* 카드 전체를 클릭 영역으로 */
+  .card:hover h3 a { color: var(--accent); }
+  .sum { margin: 0.35rem 0 0; font-size: 0.9rem; color: var(--text-muted); line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+  .full .sum { -webkit-line-clamp: 2; }
+  .date { margin-top: auto; padding-top: 0.7rem; font-size: 0.8rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+  .tags { margin-top: 0.7rem; display: flex; flex-wrap: wrap; gap: 0.2rem 0.6rem; font-size: 0.82rem; }
+  .tags a { position: relative; z-index: 2; color: var(--accent); text-decoration: none; }
+  .tags a:hover { text-decoration: underline; }
+
+  @media (max-width: 42rem) {
+    .grid.home, .grid.full { grid-template-columns: 1fr; gap: 0.8rem; }
+    .card { flex-direction: row; }
+    .thumb { width: 34%; flex-shrink: 0; aspect-ratio: auto; min-height: 7rem; }
+    .initial { font-size: 2.4rem; }
+  }
+</style>

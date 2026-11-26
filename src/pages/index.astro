@@ -1,6 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
-import PostList from '../components/PostList.astro';
+import PostCards from '../components/PostCards.astro';
 import Statement from '../components/Statement.astro';
 import Bi from '../components/Bi.astro';
 import GitHubIcon from '../components/GitHubIcon.astro';
@@ -15,7 +15,7 @@ const posts = (await getPosts()).slice(0, 3);
       <div class="welcome"><Statement lines={profile.welcome} size="1.55rem" /></div>
 
       <h2 class="section">Recent Posts</h2>
-      <PostList posts={posts} compact />
+      <PostCards posts={posts} variant="home" />
       <a class="more-link" href="/posts/" aria-label="모든 글 보기">More <span aria-hidden="true">→</span></a>
     </div>
 
