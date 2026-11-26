@@ -1,0 +1,54 @@
+<!doctype html>
+<!-- 공유 카드(public/og.png)의 원본. 문구를 바꾸면 아래 명령으로 다시 만든다 (macOS Chrome):
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --hide-scrollbars \
+    --force-device-scale-factor=1 --window-size=1200,630 --virtual-time-budget=8000 \
+    --allow-file-access-from-files --screenshot=public/og.png file://$PWD/design/og-card.html --><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+@font-face { font-family: 'CinzelLocal'; src: url('../node_modules/@fontsource/cinzel/files/cinzel-latin-600-normal.woff2') format('woff2'); font-weight: 600; }
+* { box-sizing: border-box; margin: 0; }
+body { width: 1200px; height: 630px; background: #0f1115; color: #e6e8eb; font-family: 'Pretendard Variable', Pretendard, sans-serif; position: relative; overflow: hidden; }
+.glow { position: absolute; right: -120px; bottom: -160px; width: 760px; height: 760px; border-radius: 50%; background: radial-gradient(circle, rgba(217,119,87,0.20), rgba(217,119,87,0) 65%); }
+.frame { position: absolute; inset: 28px; border: 1px solid #272b33; border-radius: 6px; }
+.brand { position: absolute; left: 84px; top: 74px; font-family: 'CinzelLocal', serif; font-size: 25px; letter-spacing: 0.13em; color: #e6e8eb; }
+.main { position: absolute; left: 84px; top: 200px; width: 1060px; }
+.l1 { white-space: nowrap; font-size: 66px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.25; }
+mark { color: inherit; background: linear-gradient(transparent 62%, rgba(217,119,87,0.62) 62%); padding: 0 4px; margin: 0 -4px; }
+.l2 { margin-top: 26px; font-size: 32px; font-weight: 500; color: #9aa3ae; line-height: 1.5; }
+.name { position: absolute; left: 84px; bottom: 92px; font-size: 34px; font-weight: 700; }
+.url { position: absolute; left: 84px; bottom: 58px; font-size: 20px; color: #9aa3ae; letter-spacing: 0.02em; }
+.duck { position: absolute; right: 70px; bottom: 56px; width: 330px; }
+</style></head><body>
+<div class="glow"></div><div class="frame"></div>
+<div class="brand">ROMA NON UNO DIE AEDIFICATA EST</div>
+<div class="main">
+  <div class="l1">어디에서 어떻게 오셨든 <mark>환영합니다</mark>.</div>
+  <div class="l2">찾아온 이유를 이룰 수 있도록,<br>이 공간을 만들고 관리합니다.</div>
+</div>
+<div class="name">Minseok's Blog 👋</div>
+<div class="url">kang-minseokk.github.io</div>
+<svg class="duck" viewBox="70 28 270 150" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4AA3DF" stop-opacity="0.35"/><stop offset="1" stop-color="#1F6FAE" stop-opacity="0.05"/></linearGradient>
+    <linearGradient id="f" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000"/><stop offset="0.12" stop-color="#fff"/><stop offset="0.88" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
+    <mask id="m" maskUnits="userSpaceOnUse" x="70" y="28" width="270" height="150"><rect x="70" y="28" width="270" height="150" fill="url(#f)"/></mask>
+  </defs>
+  <g>
+      <path d="M120 128 Q92 112 96 92 Q124 102 138 120 Z" fill="#F5B50A" />
+      <ellipse cx="190" cy="135" rx="80" ry="42" fill="#FFD43B" />
+      <path d="M150 128 Q186 100 228 130 Q196 152 150 128 Z" fill="#F5B50A" />
+      <g class="head">
+        <ellipse cx="240" cy="108" rx="28" ry="30" fill="#FFD43B" />
+        <circle cx="250" cy="82" r="34" fill="#FFD43B" />
+        <path d="M246 50 Q248 36 260 44 Q254 46 252 54 Z" fill="#FFD43B" />
+        <path d="M280 78 Q312 72 316 85 Q312 98 280 92 Z" fill="#FF9F43" />
+        <path d="M284 85 Q298 87 310 85" stroke="#D9822B" stroke-width="2" fill="none" stroke-linecap="round" />
+        <ellipse cx="270" cy="92" rx="7" ry="4.5" fill="#FF8FA3" opacity="0.65" />
+        <g class="eye"><circle cx="262" cy="76" r="5.2" fill="#2B2B2B" /><circle cx="264" cy="74" r="1.7" fill="#fff" /></g>
+      </g></g>
+  <g mask="url(#m)">
+    <rect x="70" y="152" width="270" height="40" fill="url(#w)"/>
+    <path d="M60 150 q25 -7 50 0 t50 0 t50 0 t50 0 t50 0 t50 0" fill="none" stroke="#7FBDEB" stroke-width="3" stroke-linecap="round" opacity="0.9"/>
+  </g>
+</svg>
+</body></html>

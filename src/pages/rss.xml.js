@@ -1,11 +1,11 @@
 import rss from '@astrojs/rss';
 import { getPosts } from '../utils';
-import { SITE_TITLE, SITE_DESCRIPTION } from '../consts';
+import { SITE_NAME, SITE_DESCRIPTION } from '../consts';
 
 export async function GET(context) {
   const posts = await getPosts();
   return rss({
-    title: SITE_TITLE,
+    title: SITE_NAME,
     description: SITE_DESCRIPTION,
     site: context.site,
     items: posts.map((p) => ({

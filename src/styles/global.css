@@ -1,6 +1,6 @@
 :root {
   --bg: #ffffff; --bg-subtle: #f3f4f6; --text: #1f2328; --text-muted: #636c76;
-  --border: #e5e7eb; --accent: #2563eb; --width: 46rem;
+  --border: #e5e7eb; --accent: #2563eb; --highlight: #2563eb; --highlight-alpha: 30%; --width: 46rem;
   --header-h: 3.75rem;
   --font: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif;
   --mono: ui-monospace, 'SF Mono', 'D2Coding', Menlo, Consolas, monospace;
@@ -8,7 +8,8 @@
 }
 [data-theme='dark'] {
   --bg: #0f1115; --bg-subtle: #1a1d24; --text: #e6e8eb; --text-muted: #9aa3ae;
-  --border: #272b33; --accent: #6ea8ff;
+  --border: #272b33; --accent: #d97757; /* 다크 모드 강조색: 클로드 주황 */
+  --highlight: var(--accent); --highlight-alpha: 58%;
   color-scheme: dark;
 }
 

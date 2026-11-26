@@ -1,0 +1,102 @@
+---
+// 수면 위에서는 평온하지만, 물속에서는 쉬지 않고 발을 저으며 오류를 고치는 오리 (404 페이지용 애니메이션)
+---
+<svg class="duck" viewBox="0 0 400 300" role="img" aria-label="수면 위에서는 평온하지만 물속에서는 열심히 발을 젓고 있는 오리 / A duck calm above the water, paddling hard below" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="duck-water" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4AA3DF" stop-opacity="0.18" />
+      <stop offset="0.4" stop-color="#2F86C6" stop-opacity="0.42" />
+      <stop offset="1" stop-color="#1F6FAE" stop-opacity="0.06" />
+    </linearGradient>
+    <!-- 좌우 가장자리를 흐려 상자가 아니라 연못처럼 보이게 한다 -->
+    <linearGradient id="duck-fade" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#000" />
+      <stop offset="0.16" stop-color="#fff" />
+      <stop offset="0.84" stop-color="#fff" />
+      <stop offset="1" stop-color="#000" />
+    </linearGradient>
+    <mask id="duck-edge" maskUnits="userSpaceOnUse" x="0" y="0" width="400" height="300">
+      <rect width="400" height="300" fill="url(#duck-fade)" />
+    </mask>
+  </defs>
+
+  <!-- 물속: 오류를 고치는 톱니바퀴 -->
+  <g fill="#8FA3B8" opacity="0.85">
+    <path class="g1" d="M326.7 228.8 L331.9 229.7 L331.9 234.3 L326.7 235.2 L325.4 239.2 L329.1 243.0 L326.3 246.8 L321.6 244.4 L318.2 246.9 L319.0 252.1 L314.5 253.5 L312.1 248.9 L307.9 248.9 L305.5 253.5 L301.0 252.1 L301.8 246.9 L298.4 244.4 L293.7 246.8 L290.9 243.0 L294.6 239.2 L293.3 235.2 L288.1 234.3 L288.1 229.7 L293.3 228.8 L294.6 224.8 L290.9 221.0 L293.7 217.2 L298.4 219.6 L301.8 217.1 L301.0 211.9 L305.5 210.5 L307.9 215.1 L312.1 215.1 L314.5 210.5 L319.0 211.9 L318.2 217.1 L321.6 219.6 L326.3 217.2 L329.1 221.0 L325.4 224.8 Z M303.0 232.0 a7 7 0 1 0 14 0 a7 7 0 1 0 -14 0 Z" fill-rule="evenodd" />
+    <path class="g2" d="M350.0 250.3 L354.0 251.7 L353.1 255.8 L348.9 255.5 L346.8 258.4 L348.2 262.3 L344.4 264.3 L342.0 260.8 L338.5 260.9 L336.2 264.5 L332.4 262.7 L333.6 258.7 L331.3 256.0 L327.1 256.5 L326.1 252.3 L330.0 250.8 L330.7 247.3 L327.7 244.3 L330.3 240.9 L333.9 243.1 L337.1 241.4 L337.5 237.2 L341.8 237.1 L342.4 241.3 L345.7 242.8 L349.2 240.5 L352.0 243.7 L349.1 246.8 Z M335.5 251.0 a4.5 4.5 0 1 0 9.0 0 a4.5 4.5 0 1 0 -9.0 0 Z" fill-rule="evenodd" />
+  </g>
+
+  <g class="bob">
+    <!-- 물속에서 젓는 발 -->
+    <g class="leg-wrap" transform="translate(165 168)">
+        <g class="leg l">
+          <path d="M0 0 L0 46" stroke="#FF9F43" stroke-width="6" stroke-linecap="round" fill="none" />
+          <g class="foot"><path d="M-3 44 L26 54 Q29 59 23 61 L-5 57 Z" fill="#FF9F43" /></g>
+        </g>
+      </g>
+    <g class="leg-wrap" transform="translate(208 168)">
+        <g class="leg r">
+          <path d="M0 0 L0 46" stroke="#FF9F43" stroke-width="6" stroke-linecap="round" fill="none" />
+          <g class="foot"><path d="M-3 44 L26 54 Q29 59 23 61 L-5 57 Z" fill="#FF9F43" /></g>
+        </g>
+      </g>
+    <!-- 수면 위의 오리 -->
+      <path d="M120 128 Q92 112 96 92 Q124 102 138 120 Z" fill="#F5B50A" />
+      <ellipse cx="190" cy="135" rx="80" ry="42" fill="#FFD43B" />
+      <path d="M150 128 Q186 100 228 130 Q196 152 150 128 Z" fill="#F5B50A" />
+      <g class="head">
+        <ellipse cx="240" cy="108" rx="28" ry="30" fill="#FFD43B" />
+        <circle cx="250" cy="82" r="34" fill="#FFD43B" />
+        <path d="M246 50 Q248 36 260 44 Q254 46 252 54 Z" fill="#FFD43B" />
+        <path d="M280 78 Q312 72 316 85 Q312 98 280 92 Z" fill="#FF9F43" />
+        <path d="M284 85 Q298 87 310 85" stroke="#D9822B" stroke-width="2" fill="none" stroke-linecap="round" />
+        <ellipse cx="270" cy="92" rx="7" ry="4.5" fill="#FF8FA3" opacity="0.65" />
+        <g class="eye"><circle cx="262" cy="76" r="5.2" fill="#2B2B2B" /><circle cx="264" cy="74" r="1.7" fill="#fff" /></g>
+      </g>
+  </g>
+
+  <!-- 수면 아래 색을 입힌다 -->
+  <g mask="url(#duck-edge)">
+    <rect x="0" y="152" width="400" height="148" fill="url(#duck-water)" />
+    <path class="wave" d="M-100 150 q25 -7 50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0" fill="none" stroke="#7FBDEB" stroke-width="3" stroke-linecap="round" opacity="0.9" />
+  </g>
+  <ellipse class="ripple" cx="190" cy="153" rx="46" ry="6" fill="none" stroke="#7FBDEB" stroke-width="2" />
+  <ellipse class="ripple r2" cx="190" cy="153" rx="46" ry="6" fill="none" stroke="#7FBDEB" stroke-width="2" />
+
+  <!-- 물방울 -->
+  <g fill="rgba(255,255,255,0.3)" stroke="#CFEAFF" stroke-width="1.5">
+    <circle class="bubble" cx="178" cy="232" r="4" style="--d:0s" />
+    <circle class="bubble" cx="214" cy="240" r="5" style="--d:-0.9s" />
+    <circle class="bubble" cx="152" cy="238" r="3" style="--d:-1.7s" />
+    <circle class="bubble" cx="236" cy="226" r="3.5" style="--d:-2.2s" />
+  </g>
+</svg>
+
+<style>
+  .duck { width: min(440px, 92%); height: auto; display: block; margin: 0 auto; overflow: visible; }
+  .wave { will-change: transform; }
+  @media (prefers-reduced-motion: no-preference) {
+    .bob { animation: bob 2.4s ease-in-out infinite; }
+    .head { transform-origin: 240px 112px; animation: nod 3.2s ease-in-out infinite alternate; }
+    .eye { transform-box: fill-box; transform-origin: center; animation: blink 4.6s infinite; }
+    .leg { transform-origin: 0 0; animation: paddle 0.5s ease-in-out infinite alternate; }
+    .leg.r { animation-delay: -0.25s; }
+    .foot { transform-origin: 0 44px; animation: flap 0.5s ease-in-out infinite alternate; }
+    .wave { animation: wave 3.2s linear infinite; }
+    .ripple { transform-box: fill-box; transform-origin: center; animation: ripple 2.4s ease-out infinite; }
+    .ripple.r2 { animation-delay: -1.2s; }
+    .bubble { animation: rise 2.6s linear infinite; animation-delay: var(--d); }
+    .g1, .g2 { transform-box: fill-box; transform-origin: center; }
+    .g1 { animation: spin 7s linear infinite; }
+    .g2 { animation: spin 4.9s linear infinite reverse; }
+  }
+  @keyframes bob { 50% { transform: translateY(-4px); } }
+  @keyframes nod { from { transform: rotate(-2.5deg); } to { transform: rotate(2.5deg); } }
+  @keyframes blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+  @keyframes paddle { from { transform: rotate(-34deg); } to { transform: rotate(40deg); } }
+  @keyframes flap { from { transform: rotate(-12deg); } to { transform: rotate(16deg); } }
+  @keyframes wave { to { transform: translateX(-100px); } }
+  @keyframes ripple { 0% { transform: scale(0.55); opacity: 0.7; } 100% { transform: scale(1.5); opacity: 0; } }
+  @keyframes rise { 0% { transform: translateY(0); opacity: 0; } 15% { opacity: 0.9; } 100% { transform: translateY(-76px); opacity: 0; } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>

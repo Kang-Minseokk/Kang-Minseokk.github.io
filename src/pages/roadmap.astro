@@ -90,6 +90,8 @@ const groups = order.map((lane) => ({ lane, name: lanes[lane], rows: items.filte
   .lane-project { --c: #10b981; }
   .lane-industry { --c: #f59e0b; }
   .lane-award { --c: #a855f7; }
+  /* 다크 모드에서는 강조색(Research)이 주황이므로 Industry는 파랑으로 구분 */
+  :global([data-theme='dark']) .lane-industry { --c: #60a5fa; }
   .lane h2 { margin: 0 0 0.3rem; font-size: 0.8rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--c); }
   .row { min-height: 3.1rem; padding: 0.35rem 0; border-bottom: 1px dashed var(--border); }
   .row .track { align-self: stretch; min-height: 2.4rem; }

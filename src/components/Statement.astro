@@ -21,11 +21,11 @@ const langs = ['ko', 'en'] as const;
 
 <style>
   .statement p { margin: 0 0 0.15rem; font-size: var(--size); font-weight: 600; line-height: 1.6; letter-spacing: -0.01em; }
-  mark { color: inherit; background: linear-gradient(transparent 58%, color-mix(in srgb, var(--accent) 30%, transparent) 58%) no-repeat; background-size: 100% 100%; }
+  mark { color: inherit; background: linear-gradient(transparent 58%, color-mix(in srgb, var(--highlight) var(--highlight-alpha), transparent) 58%) no-repeat; background-size: 100% 100%; }
   @media (prefers-reduced-motion: no-preference) {
     :global(.js) mark { background-size: 0% 100%; transition: background-size 0.7s ease calc(0.7s + var(--k, 0) * 0.8s); }
     :global(.js) p.in mark { background-size: 100% 100%; }
   }
-  .quote p:first-child::before { content: '\201C'; color: var(--accent); }
-  .quote p:last-child::after { content: '\201D'; color: var(--accent); }
+  .quote p:first-child::before { content: '\201C'; color: var(--highlight); }
+  .quote p:last-child::after { content: '\201D'; color: var(--highlight); }
 </style>

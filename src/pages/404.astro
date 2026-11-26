@@ -1,0 +1,36 @@
+---
+import Base from '../layouts/Base.astro';
+import Bi from '../components/Bi.astro';
+import Swap from '../components/Swap.astro';
+import DuckSwim from '../components/DuckSwim.astro';
+---
+<Base title="404" description="찾으시는 페이지가 없습니다 / Page not found" noindex>
+  <section class="nf">
+    <DuckSwim />
+    <p class="code">404</p>
+    <h1><Bi ko="여기엔 아직 아무것도 없습니다" en="Nothing here yet" /></h1>
+    <p class="sub">
+      <Bi
+        ko="수면 위는 평온해 보여도, 오리는 지금 물속에서 열심히 길을 찾고 있습니다."
+        en="Calm above the surface, but below it the duck is paddling hard to sort this out."
+      />
+    </p>
+    <p class="latin"><Swap original="Roma non uno die aedificata est" ko="로마는 하루아침에 이루어지지 않았다" en="Rome wasn't built in a day" /></p>
+    <p class="links">
+      <a href="/"><Bi ko="← 홈으로" en="← Home" /></a>
+      <a href="/posts/"><Bi ko="기록 보기 →" en="Browse notes →" /></a>
+    </p>
+  </section>
+</Base>
+
+<style>
+  .nf { text-align: center; padding: 1rem 0 3rem; }
+  .code { margin: 1.2rem 0 0; font-family: 'Cinzel', 'Times New Roman', serif; font-size: 3.2rem; font-weight: 600; letter-spacing: 0.12em; color: var(--accent); line-height: 1.1; }
+  h1 { font-size: 1.6rem; margin: 0.3rem 0 0.6rem; }
+  .sub { color: var(--text-muted); margin: 0 auto; max-width: 30rem; }
+  .latin { margin: 1.4rem 0 0; font-family: 'Cinzel', 'Times New Roman', serif; font-size: 0.85rem; letter-spacing: 0.09em; text-transform: none; color: var(--text-muted); }
+  .latin :global(.orig) { text-transform: uppercase; }
+  .links { margin-top: 1.6rem; display: flex; gap: 1.6rem; justify-content: center; font-weight: 600; }
+  .links a { text-decoration: none; }
+  .links a:hover { text-decoration: underline; }
+</style>
