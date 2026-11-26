@@ -11,9 +11,22 @@ export async function getStaticPaths() {
 }
 const { post } = Astro.props;
 const { Content } = await render(post);
+const site = Astro.site!.toString().replace(/\/$/, '');
 const { title, title_en, description, pubDate, updatedDate, tags, category } = post.data;
 ---
 <Base title={title} titleEn={title_en ?? title} description={description}>
+  <script type="application/ld+json" slot="head" set:html={JSON.stringify({
+    '@context': 'https://schema.org',
+    '@type': 'BlogPosting',
+    headline: title,
+    description,
+    datePublished: pubDate.toISOString(),
+    dateModified: (updatedDate ?? pubDate).toISOString(),
+    inLanguage: 'ko',
+    image: post.data.thumbnail ? `${site}${post.data.thumbnail}` : `${site}/og.png`,
+    mainEntityOfPage: `${site}/posts/${post.id}/`,
+    author: { '@type': 'Person', name: '강민석', alternateName: 'Minseok Kang', url: `${site}/` },
+  }).replace(/</g, '\\u003c')} />
   <article>
     <header>
       <h1><Bi ko={title} en={title_en ?? title} /></h1>

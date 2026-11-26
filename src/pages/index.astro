@@ -10,6 +10,14 @@ import { profile, mottoTitle } from '../data/profile';
 const posts = (await getPosts()).slice(0, 3);
 ---
 <Base>
+  <script type="application/ld+json" slot="head" set:html={JSON.stringify({
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: "Minseok's Blog",
+    url: 'https://kang-minseokk.github.io/',
+    inLanguage: ['ko', 'en'],
+    author: { '@type': 'Person', name: '강민석', alternateName: 'Minseok Kang' },
+  })} />
   <section class="page" data-page="1">
     <div class="p1-body">
       <div class="welcome"><Statement lines={profile.welcome} size="1.55rem" /></div>

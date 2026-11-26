@@ -22,6 +22,9 @@ const ogImage = new URL('/og.png', Astro.site);
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
+    <!-- 검색엔진 소유권 확인 (공개 값) -->
+    <meta name="google-site-verification" content="3m7iAUfaahzjJZDj-rhogmqN1szS0Wxj790Th5zbJu8" />
+    <meta name="naver-site-verification" content="7937e3ef88e6af214771b68141137360b6a7c2fb" />
     <link rel="canonical" href={canonical} />
     <link rel="alternate" type="application/rss+xml" title={SITE_NAME} href="/rss.xml" />
     {noindex && <meta name="robots" content="noindex" />}
@@ -36,6 +39,7 @@ const ogImage = new URL('/og.png', Astro.site);
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="어디에서 어떻게 오셨든 환영합니다 — Minseok's Blog" />
     <meta name="twitter:card" content="summary_large_image" />
+    <slot name="head" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
