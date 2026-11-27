@@ -1,0 +1,152 @@
+---
+// 우측 하단에 떠 있는 선글라스 쓴 오리. 누르면 "오늘의 Insight" 한 문장이 말풍선으로 나온다.
+import Bi from './Bi.astro';
+import { insights } from '../data/insights';
+---
+{insights.length > 0 && (
+  <div class="insight" data-insight>
+    <div class="bubble" id="insight-bubble" role="status" aria-live="polite">
+      <p class="label"><Bi ko="오늘의 Insight" en="Today's Insight" /></p>
+      {insights.map((s, i) => (
+        <p class="text" data-i={i} hidden={i !== 0}><Bi ko={s.ko} en={s.en} /></p>
+      ))}
+    </div>
+
+    <button class="duck-btn" type="button" aria-expanded="false" aria-controls="insight-bubble" aria-label="오늘의 Insight 보기 / Show today's insight">
+      <svg viewBox="0 0 100 100" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+        <defs><clipPath id="insight-clip"><circle cx="50" cy="50" r="50" /></clipPath></defs>
+        <g clip-path="url(#insight-clip)">
+          <rect width="100" height="100" fill="#BFE3FF" />
+          <!-- 몸 -->
+          <ellipse cx="50" cy="104" rx="40" ry="22" fill="#FFD43B" />
+          <!-- 머리 위 깃털 -->
+          <path d="M47 27 Q44 14 52 17 Q50 22 55 28 Z" fill="#FFD43B" />
+          <!-- 얼굴 -->
+          <ellipse cx="50" cy="56" rx="35" ry="31" fill="#FFD43B" />
+          <ellipse cx="50" cy="42" rx="22" ry="9" fill="#FFE27A" opacity="0.55" />
+          <!-- 볼 -->
+          <ellipse cx="22" cy="66" rx="7" ry="4.5" fill="#FF8FA3" opacity="0.6" />
+          <ellipse cx="78" cy="66" rx="7" ry="4.5" fill="#FF8FA3" opacity="0.6" />
+          <!-- 부리: 정면에서 본 넓적한 모양 -->
+          <ellipse cx="50" cy="69" rx="15" ry="9.5" fill="#FF9F43" />
+          <ellipse cx="50" cy="65.5" rx="10" ry="4" fill="#FFB866" />
+          <circle cx="45.5" cy="66" r="1.2" fill="#D9822B" />
+          <circle cx="54.5" cy="66" r="1.2" fill="#D9822B" />
+          <path d="M43 72 Q50 77 57 72" stroke="#D9822B" stroke-width="1.8" fill="none" stroke-linecap="round" />
+          <!-- 선글라스 -->
+          <g>
+            <path d="M14 47 L21 48 M86 47 L79 48" stroke="#1d1d22" stroke-width="3" stroke-linecap="round" />
+            <path d="M44 48 Q50 44 56 48" stroke="#1d1d22" stroke-width="3" fill="none" stroke-linecap="round" />
+            <rect x="19" y="43" width="27" height="19" rx="8" fill="#1d1d22" />
+            <rect x="54" y="43" width="27" height="19" rx="8" fill="#1d1d22" />
+            <path d="M24 49 L31 46.5" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity="0.75" />
+            <path d="M59 49 L66 46.5" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity="0.75" />
+          </g>
+        </g>
+      </svg>
+    </button>
+  </div>
+)}
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-insight]');
+  if (root) {
+    const btn = root.querySelector<HTMLButtonElement>('.duck-btn')!;
+    const items = root.querySelectorAll<HTMLElement>('.text');
+
+    // 오늘 날짜(방문자의 로컬 날짜)로 문장 하나를 고른다.
+    const d = new Date();
+    const day = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
+    const idx = day % items.length;
+    items.forEach((el, i) => { el.hidden = i !== idx; });
+
+    // 열릴 때 현재 언어의 문장을 타이핑하듯 보여 준다. 글자 수와 상관없이 약 1.1초 안에 끝난다.
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const DURATION = 1100;
+    let raf = 0;
+    const type = () => {
+      cancelAnimationFrame(raf);
+      const lang = document.documentElement.dataset.lang === 'en' ? 'en' : 'ko';
+      const el = items[idx].querySelector<HTMLElement>(`.i18n[lang="${lang}"]`);
+      if (!el) return;
+      // 글자마다 span으로 나눠 두면 문장이 처음부터 줄바꿈된 채로 자리를 잡아 말풍선 크기가 변하지 않는다.
+      if (!el.dataset.split) {
+        const full = el.textContent ?? '';
+        el.dataset.split = '1';
+        el.setAttribute('aria-label', full);
+        el.replaceChildren(...[...full].map((c) => {
+          const s = document.createElement('span');
+          s.className = 'ch';
+          s.textContent = c;
+          s.setAttribute('aria-hidden', 'true');
+          return s;
+        }));
+      }
+      const chars = el.querySelectorAll<HTMLElement>('.ch');
+      const show = (n: number) => chars.forEach((c, i) => {
+        c.classList.toggle('on', i < n);
+        c.classList.toggle('cur', n < chars.length && i === n - 1);
+      });
+      if (reduce) return show(chars.length);
+      show(0);
+      const start = performance.now();
+      const tick = (now: number) => {
+        const n = Math.min(chars.length, Math.ceil(((now - start) / DURATION) * chars.length));
+        show(n);
+        if (n < chars.length) raf = requestAnimationFrame(tick);
+      };
+      raf = requestAnimationFrame(tick);
+    };
+
+    const set = (open: boolean) => {
+      const was = root.classList.contains('open');
+      root.classList.toggle('open', open);
+      btn.setAttribute('aria-expanded', String(open));
+      if (open && !was) type();
+    };
+    btn.addEventListener('click', () => set(!root.classList.contains('open')));
+    document.addEventListener('click', (e) => { if (!root.contains(e.target as Node)) set(false); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') set(false); });
+  }
+</script>
+
+<style>
+  .insight { position: fixed; right: 1.1rem; bottom: 1.1rem; z-index: 50; display: flex; flex-direction: column; align-items: flex-end; gap: 0.7rem; }
+  .duck-btn {
+    width: 3.4rem; height: 3.4rem; padding: 0; border: 2px solid var(--bg); border-radius: 50%;
+    background: none; cursor: pointer; overflow: hidden; line-height: 0;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22), 0 0 0 1px var(--border);
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .duck-btn svg { width: 100%; height: 100%; display: block; }
+  .duck-btn:hover { transform: translateY(-3px) scale(1.04); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.26), 0 0 0 1px var(--accent); }
+  .duck-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+  .bubble {
+    position: relative; width: min(18rem, calc(100vw - 2.2rem)); padding: 0.85rem 1rem 0.95rem;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 14px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+    opacity: 0; visibility: hidden; transform: translateY(8px) scale(0.97); transform-origin: bottom right;
+    transition: opacity 0.22s, transform 0.22s, visibility 0s 0.22s;
+  }
+  .bubble::after {
+    content: ''; position: absolute; right: 1.35rem; bottom: -6px; width: 10px; height: 10px;
+    background: var(--bg); border-right: 1px solid var(--border); border-bottom: 1px solid var(--border);
+    transform: rotate(45deg);
+  }
+  .open .bubble { opacity: 1; visibility: visible; transform: none; transition: opacity 0.22s, transform 0.22s; }
+  .label { margin: 0 0 0.35rem; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.02em; color: var(--accent); }
+  .text { margin: 0; font-size: 0.98rem; line-height: 1.6; color: var(--text); word-break: keep-all; }
+
+  /* 타이핑 효과용 글자 단위 span(스크립트가 만든다)이라 scoped 스타일이 닿도록 :global 사용 */
+  .text :global(.ch) { opacity: 0; }
+  .text :global(.ch.on) { opacity: 1; }
+  .text :global(.ch.cur) { box-shadow: 2px 0 0 var(--accent); }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .duck-btn { animation: float 3.2s ease-in-out infinite; }
+    .duck-btn:hover { animation-play-state: paused; }
+    @keyframes float { 50% { transform: translateY(-4px); } }
+  }
+  @media print { .insight { display: none; } }
+</style>
