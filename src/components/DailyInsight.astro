@@ -12,6 +12,7 @@ import { insights } from '../data/insights';
       ))}
     </div>
 
+    <div class="duck-wrap">
     <button class="duck-btn" type="button" aria-expanded="false" aria-controls="insight-bubble" aria-label="오늘의 Insight 보기 / Show today's insight">
       <svg viewBox="0 0 100 100" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
         <defs><clipPath id="insight-clip"><circle cx="50" cy="50" r="50" /></clipPath></defs>
@@ -45,6 +46,9 @@ import { insights } from '../data/insights';
         </g>
       </svg>
     </button>
+    <!-- 새 메시지 알림 점(읽지 않은 상태일 때만 보임) -->
+    <span class="badge" aria-hidden="true"></span>
+    </div>
   </div>
 )}
 
@@ -98,11 +102,20 @@ import { insights } from '../data/insights';
       raf = requestAnimationFrame(tick);
     };
 
+    // 오늘의 문장을 아직 안 읽었으면 알림 점을 보여 주고, 열어 보면 오늘은 사라진다(내일 새 문장이면 다시 나타남).
+    const seenKey = 'insightSeen';
+    const seen = () => { try { return localStorage.getItem(seenKey) === String(day); } catch { return false; } };
+    root.classList.toggle('unread', !seen());
+    const markSeen = () => {
+      root.classList.remove('unread');
+      try { localStorage.setItem(seenKey, String(day)); } catch {}
+    };
+
     const set = (open: boolean) => {
       const was = root.classList.contains('open');
       root.classList.toggle('open', open);
       btn.setAttribute('aria-expanded', String(open));
-      if (open && !was) type();
+      if (open && !was) { type(); markSeen(); }
     };
     btn.addEventListener('click', () => set(!root.classList.contains('open')));
     document.addEventListener('click', (e) => { if (!root.contains(e.target as Node)) set(false); });
@@ -112,6 +125,13 @@ import { insights } from '../data/insights';
 
 <style>
   .insight { position: fixed; right: 1.1rem; bottom: 1.1rem; z-index: 50; display: flex; flex-direction: column; align-items: flex-end; gap: 0.7rem; }
+  .duck-wrap { position: relative; }
+  .badge {
+    position: absolute; top: -1px; right: -1px; width: 0.95rem; height: 0.95rem; border-radius: 50%;
+    background: #ef4444; border: 2px solid var(--bg); box-sizing: border-box; pointer-events: none;
+    transform: scale(0); transition: transform 0.2s;
+  }
+  .unread .badge { transform: scale(1); }
   .duck-btn {
     width: 3.4rem; height: 3.4rem; padding: 0; border: 2px solid var(--bg); border-radius: 50%;
     background: none; cursor: pointer; overflow: hidden; line-height: 0;
@@ -144,8 +164,11 @@ import { insights } from '../data/insights';
   .text :global(.ch.cur) { box-shadow: 2px 0 0 var(--accent); }
 
   @media (prefers-reduced-motion: no-preference) {
-    .duck-btn { animation: float 3.2s ease-in-out infinite; }
-    .duck-btn:hover { animation-play-state: paused; }
+    .duck-wrap { animation: float 3.2s ease-in-out infinite; }
+    .duck-wrap:hover { animation-play-state: paused; }
+    /* 알림 점에서 퍼져 나가는 잔물결 */
+    .unread .badge::after { content: ''; position: absolute; inset: -2px; border-radius: 50%; background: #ef4444; animation: ping 1.8s ease-out infinite; }
+    @keyframes ping { 0% { transform: scale(1); opacity: 0.6; } 80%, 100% { transform: scale(2.4); opacity: 0; } }
     @keyframes float { 50% { transform: translateY(-4px); } }
   }
   @media print { .insight { display: none; } }
