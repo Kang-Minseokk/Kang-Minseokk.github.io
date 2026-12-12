@@ -1,15 +1,28 @@
 ---
 import GitHubIcon from './GitHubIcon.astro';
-import { AUTHOR, GITHUB_URL } from '../consts';
+import Bi from './Bi.astro';
+import { AUTHOR, GITHUB_URL, GOATCOUNTER_CODE } from '../consts';
 ---
 <footer>
-  <span>© {new Date().getFullYear()} {AUTHOR}</span>
-  <span class="right"><a href="/rss.xml">RSS</a><GitHubIcon href={GITHUB_URL} size={18} /></span>
+  <div class="row">
+    <span>© {new Date().getFullYear()} {AUTHOR}</span>
+    <span class="right"><a href="/rss.xml">RSS</a><GitHubIcon href={GITHUB_URL} size={18} /></span>
+  </div>
+  {GOATCOUNTER_CODE && (
+    <p class="note">
+      <Bi
+        ko="이 사이트는 쿠키 없이 방문 통계를 집계합니다. 어떤 글이 읽히는지 알기 위한 것으로, 개인을 식별하지 않아요."
+        en="This site counts visits without cookies, only to learn which posts get read. It does not identify individuals."
+      />
+    </p>
+  )}
 </footer>
 
 <style>
   footer { max-width: var(--width); margin: 4rem auto 0; padding: 1.5rem 1.25rem 3rem; border-top: 1px solid var(--border);
-    display: flex; justify-content: space-between; color: var(--text-muted); font-size: 0.875rem; }
+    color: var(--text-muted); font-size: 0.875rem; }
+  .row { display: flex; justify-content: space-between; }
+  .note { margin: 0.9rem 0 0; font-size: 0.78rem; line-height: 1.5; opacity: 0.85; }
   a { color: inherit; }
   .right { display: flex; align-items: center; gap: 0.9rem; }
 </style>
