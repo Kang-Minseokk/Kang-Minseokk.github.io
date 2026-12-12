@@ -21,6 +21,10 @@ const links = [
       {links.map((l) => (
         <a href={l.href} aria-current={path.startsWith(l.href) ? 'page' : undefined}><Bi ko={l.ko} en={l.en} /></a>
       ))}
+      <a class="priv" href="/private/" aria-label="Private" aria-current={path.startsWith('/private') ? 'page' : undefined}>
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
+        <span>Private</span>
+      </a>
       <LangToggle />
       <ThemeToggle />
     </nav>
@@ -38,9 +42,11 @@ const links = [
   nav { display: flex; align-items: center; gap: 0.9rem; }
   nav > a { color: var(--text-muted); text-decoration: none; font-size: 0.95rem; }
   nav > a:hover, nav > a[aria-current] { color: var(--text); }
+  .priv { display: inline-flex; align-items: center; gap: 0.3rem; }
   @media (max-width: 42rem) {
     .brand .full { display: none; }
     .brand .short { display: inline; font-size: 1.05rem; }
     nav { gap: 0.6rem; }
+    .priv span { display: none; }
   }
 </style>

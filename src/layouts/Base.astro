@@ -7,7 +7,7 @@ import '../styles/global.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import DailyInsight from '../components/DailyInsight.astro';
-import { SITE_NAME, SITE_DESCRIPTION } from '../consts';
+import { SITE_NAME, SITE_DESCRIPTION, GOATCOUNTER_CODE } from '../consts';
 
 interface Props { title?: string; titleEn?: string; description?: string; noindex?: boolean }
 const { title, titleEn = title, description = SITE_DESCRIPTION, noindex = false } = Astro.props;
@@ -15,6 +15,8 @@ const fullTitle = title ? `${title} · ${SITE_NAME}` : SITE_NAME;
 const fullTitleEn = titleEn ? `${titleEn} · ${SITE_NAME}` : SITE_NAME;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const ogImage = new URL('/og.png', Astro.site);
+// 방문 수집: 코드가 있을 때만, 비밀 공간(/private/)은 제외. 소유자가 비밀 공간을 연 브라우저는 localStorage 'skipgc'로 자동 제외된다.
+const track = GOATCOUNTER_CODE && !Astro.url.pathname.startsWith('/private');
 ---
 <!doctype html>
 <html lang="ko" data-title-ko={fullTitle} data-title-en={fullTitleEn}>
@@ -41,6 +43,7 @@ const ogImage = new URL('/og.png', Astro.site);
     <meta property="og:image:alt" content="어디에서 어떻게 오셨든 환영합니다 — Minseok's Blog" />
     <meta name="twitter:card" content="summary_large_image" />
     <slot name="head" />
+    {track && <script is:inline data-goatcounter={`https://${GOATCOUNTER_CODE}.goatcounter.com/count`} async src="//gc.zgo.at/count.js"></script>}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />

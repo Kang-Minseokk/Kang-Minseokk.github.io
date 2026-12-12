@@ -1,0 +1,603 @@
+---
+// 비밀 공간: 오리가 지키는 방문 통계 대시보드. 검색엔진과 사이트맵에서 제외하고, 메뉴에는 링크하지 않는다.
+import Base from '../../layouts/Base.astro';
+import Bi from '../../components/Bi.astro';
+---
+<Base title="Private" description="Private" noindex>
+  <!-- ───── 잠금 화면: 오리와 키패드 ───── -->
+  <section class="gate" id="gate" data-state="idle">
+    <div class="stage">
+      <svg class="duck" viewBox="0 0 100 100" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+        <!-- 몸 -->
+        <ellipse cx="50" cy="104" rx="42" ry="24" fill="#FFD43B" />
+        <ellipse cx="22" cy="96" rx="9" ry="14" fill="#F5B50A" transform="rotate(18 22 96)" />
+        <ellipse cx="78" cy="96" rx="9" ry="14" fill="#F5B50A" transform="rotate(-18 78 96)" />
+        <g class="head">
+          <path d="M47 27 Q44 14 52 17 Q50 22 55 28 Z" fill="#FFD43B" />
+          <ellipse cx="50" cy="56" rx="35" ry="31" fill="#FFD43B" />
+          <ellipse cx="50" cy="42" rx="22" ry="9" fill="#FFE27A" opacity="0.55" />
+          <ellipse cx="22" cy="66" rx="7" ry="4.5" fill="#FF8FA3" opacity="0.6" />
+          <ellipse cx="78" cy="66" rx="7" ry="4.5" fill="#FF8FA3" opacity="0.6" />
+          <!-- 눈: 선글라스가 내려가거나 올라갔을 때만 보인다 -->
+          <g class="eyes">
+            <circle cx="32" cy="51" r="4.6" fill="#2B2B2B" /><circle cx="33.6" cy="49.4" r="1.4" fill="#fff" />
+            <circle cx="68" cy="51" r="4.6" fill="#2B2B2B" /><circle cx="69.6" cy="49.4" r="1.4" fill="#fff" />
+          </g>
+          <g class="eyes-happy">
+            <path d="M26 53 Q32 45 38 53" stroke="#2B2B2B" stroke-width="3" fill="none" stroke-linecap="round" />
+            <path d="M62 53 Q68 45 74 53" stroke="#2B2B2B" stroke-width="3" fill="none" stroke-linecap="round" />
+          </g>
+          <!-- 부리 -->
+          <ellipse cx="50" cy="69" rx="15" ry="9.5" fill="#FF9F43" />
+          <ellipse cx="50" cy="65.5" rx="10" ry="4" fill="#FFB866" />
+          <circle cx="45.5" cy="66" r="1.2" fill="#D9822B" /><circle cx="54.5" cy="66" r="1.2" fill="#D9822B" />
+          <path class="smile" d="M43 72 Q50 77 57 72" stroke="#D9822B" stroke-width="1.8" fill="none" stroke-linecap="round" />
+          <path class="oops" d="M44 75 Q50 71 56 75" stroke="#D9822B" stroke-width="1.8" fill="none" stroke-linecap="round" />
+          <!-- 땀방울(틀렸을 때) -->
+          <path class="sweat" d="M86 38 Q91 46 86 50 Q81 46 86 38 Z" fill="#7FBDEB" />
+          <!-- 선글라스 -->
+          <g class="glasses">
+            <path d="M14 47 L21 48 M86 47 L79 48" stroke="#1d1d22" stroke-width="3" stroke-linecap="round" />
+            <path d="M44 48 Q50 44 56 48" stroke="#1d1d22" stroke-width="3" fill="none" stroke-linecap="round" />
+            <rect x="19" y="43" width="27" height="19" rx="8" fill="#1d1d22" />
+            <rect x="54" y="43" width="27" height="19" rx="8" fill="#1d1d22" />
+            <path d="M24 49 L31 46.5" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity="0.75" />
+            <path d="M59 49 L66 46.5" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity="0.75" />
+          </g>
+        </g>
+      </svg>
+
+      <div class="screen" aria-live="polite">
+        <span class="dots" id="dots"><i></i><i></i><i></i><i></i></span>
+      </div>
+      <p class="msg" id="msg" data-default>
+        <Bi ko="비밀번호 네 자리를 눌러 주세요." en="Press the four-digit code." />
+      </p>
+
+      <div class="pad" role="group" aria-label="비밀번호 키패드 / Passcode keypad">
+        {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((n) => (
+          <button type="button" class="key" data-key={n}>{n}</button>
+        ))}
+        <button type="button" class="key aux" data-key="back" aria-label="지우기 / Delete">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z" /><path d="M17 9l-5 6M12 9l5 6" /></svg>
+        </button>
+        <button type="button" class="key" data-key="0">0</button>
+        <button type="button" class="key aux" data-key="enter" aria-label="확인 / Confirm">
+          <!-- 오리 발자국 -->
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M12 21c-1.6 0-2.6-1.3-3.4-2.3L5 14.6c-.5-.6-.2-1.5.6-1.6 1.3-.2 2.4.4 3.4 1.1.9-1.9 1.9-8.6 3-10.6 1.1 2 2.1 8.7 3 10.6 1-.7 2.1-1.3 3.4-1.1.8.1 1.1 1 .6 1.6l-3.6 4.1C14.6 19.7 13.6 21 12 21z" /></svg>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───── 대시보드 (잠금 해제 후 스크립트가 채운다) ───── -->
+  <section class="dash" id="dash" hidden></section>
+</Base>
+
+<script>
+  import { provider, sample, canConnect, getToken, setToken, StatsError, type Range, type Stats, type Item } from '../../lib/analytics';
+
+  // ───────── 잠금: 비밀번호 확인 ─────────
+  // 주의: 정적 사이트라서 이 확인은 브라우저 안에서만 이뤄진다. "문패" 수준이며, 민감한 데이터를 지키는 자물쇠가 아니다.
+  const HASH = 'dbc59e2afac53c58f07d2d04ef3093e5a8edb74f05983c33d4aff98ce4505ff5';
+  const SESSION = 'pv-open';
+  const gate = document.getElementById('gate')!;
+  const dash = document.getElementById('dash')!;
+  const dots = document.querySelectorAll<HTMLElement>('#dots i');
+  const msg = document.getElementById('msg')!;
+  const defaultMsg = msg.innerHTML;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const bi = (ko: string, en: string) => `<span class="i18n" lang="ko">${ko}</span><span class="i18n" lang="en">${en}</span>`;
+  const sha = async (s: string) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, '0')).join('');
+
+  let code = '';
+  let busy = false;
+  let fails = 0;
+  let lockUntil = 0;
+  let timer = 0;
+
+  const paint = () => dots.forEach((d, i) => d.classList.toggle('on', i < code.length));
+  const setState = (s: string, ms = 0) => {
+    gate.dataset.state = s;
+    clearTimeout(timer);
+    if (ms) timer = window.setTimeout(() => { if (!busy) gate.dataset.state = 'idle'; }, ms);
+  };
+  const say = (html: string) => { msg.innerHTML = html; msg.classList.remove('bad', 'good'); };
+
+  const press = (k: string) => {
+    if (busy) return;
+    if (Date.now() < lockUntil) return;
+    if (k === 'back') { code = code.slice(0, -1); paint(); return; }
+    if (k === 'enter') { if (code.length === 4) check(); return; }
+    if (code.length >= 4) return;
+    code += k;
+    paint();
+    // 오리가 키를 쪼아 누른다
+    gate.dataset.state = 'peck';
+    gate.classList.remove('tick'); void gate.offsetWidth; gate.classList.add('tick');
+    setState('idle', 220);
+    if (code.length === 4) setTimeout(check, 180);
+  };
+
+  const check = async () => {
+    if (busy || code.length < 4) return;
+    busy = true;
+    const ok = (await sha('blog-private:' + code)) === HASH;
+    if (ok) {
+      setState('ok');
+      msg.classList.add('good');
+      say(bi('어서 오세요! 😊', 'Welcome in! 😊'));
+      sessionStorage.setItem(SESSION, '1');
+      setTimeout(open, reduce ? 200 : 1100);
+      return;
+    }
+    fails++;
+    setState('error');
+    msg.classList.add('bad');
+    if (fails >= 5) {
+      lockUntil = Date.now() + 30000;
+      fails = 0;
+      msg.innerHTML = bi('오리가 잠시 쉬어요. 30초 뒤에 다시 눌러 주세요.', 'The duck is taking a short break. Try again in 30 seconds.');
+    } else {
+      msg.innerHTML = bi('앗, 아니에요! 다시 눌러 볼까요?', 'Oops, not that one! Shall we try again?');
+    }
+    msg.classList.add('bad');
+    setTimeout(() => {
+      code = ''; paint(); busy = false;
+      setState('idle');
+      setTimeout(() => { if (Date.now() >= lockUntil) { msg.innerHTML = defaultMsg; msg.classList.remove('bad'); } }, 1200);
+    }, 900);
+  };
+
+  document.querySelectorAll<HTMLButtonElement>('.key').forEach((b) => b.addEventListener('click', () => press(b.dataset.key!)));
+  addEventListener('keydown', (e) => {
+    if (gate.hidden) return;
+    if (/^[0-9]$/.test(e.key)) press(e.key);
+    else if (e.key === 'Backspace') press('back');
+    else if (e.key === 'Enter') press('enter');
+  });
+
+  // ───────── 대시보드 ─────────
+  const num = (n: number) => n.toLocaleString('en-US');
+  const pct = (a: number, b: number) => (b ? a / b : 0);
+  const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
+  const fmtDate = (iso: string) => { const [, m, d] = iso.split('-').map(Number); return bi(`${m}월 ${d}일`, `${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m - 1]} ${d}`); };
+  const shortDate = (iso: string) => { const [, m, d] = iso.split('-').map(Number); return `${m}/${d}`; };
+
+  const delta = (cur: number, prev: number) => {
+    if (!prev) return '<span class="delta flat">—</span>';
+    const r = (cur - prev) / prev;
+    const cls = Math.abs(r) < 0.005 ? 'flat' : r > 0 ? 'up' : 'down';
+    const arrow = cls === 'flat' ? '–' : r > 0 ? '▲' : '▼';
+    return `<span class="delta ${cls}">${arrow} ${Math.abs(r * 100).toFixed(1)}%</span>`;
+  };
+
+  // 차트 세로축 최댓값: 보이는 선 중 가장 큰 값을 보기 좋은 눈금으로 올림(최소 4)
+  const yMax = (s: Stats) => {
+    const raw = Math.max(...s.days.map((d) => (s.hasViews ? d.views : d.visitors)), 4);
+    const step = Math.pow(10, Math.floor(Math.log10(raw)));
+    return Math.ceil(Math.ceil(raw / step) * step / 4) * 4; // 눈금 4칸이 정수로 떨어지게
+  };
+
+  const areaChart = (s: Stats) => {
+    const W = 720, H = 250, pl = 40, pr = 12, pt = 14, pb = 28;
+    const iw = W - pl - pr, ih = H - pt - pb;
+    const n = s.days.length;
+    const max = yMax(s);
+    const x = (i: number) => pl + (n === 1 ? iw / 2 : (i / (n - 1)) * iw);
+    const y = (v: number) => pt + ih - (v / max) * ih;
+    const smooth = (key: 'visitors' | 'views') => {
+      const pts = s.days.map((d, i) => [x(i), y(d[key])]);
+      return pts.map((p, i) => {
+        if (i === 0) return `M${p[0]},${p[1]}`;
+        const q = pts[i - 1], cx = (q[0] + p[0]) / 2;
+        return `C${cx},${q[1]} ${cx},${p[1]} ${p[0]},${p[1]}`;
+      }).join(' ');
+    };
+    const vis = smooth('visitors');
+    const area = `${vis} L${x(n - 1)},${pt + ih} L${x(0)},${pt + ih} Z`;
+    const grid = [0, 0.25, 0.5, 0.75, 1].map((t) => {
+      const yy = pt + ih - t * ih;
+      return `<line x1="${pl}" x2="${W - pr}" y1="${yy}" y2="${yy}" class="gl" /><text x="${pl - 8}" y="${yy + 4}" text-anchor="end" class="tick">${Math.round(t * max)}</text>`;
+    }).join('');
+    const every = n > 14 ? 5 : 1;
+    const xl = s.days.map((d, i) => (i % every === 0 || i === n - 1) ? `<text x="${x(i)}" y="${H - 8}" text-anchor="middle" class="tick">${shortDate(d.date)}</text>` : '').join('');
+    return `
+      <div class="chart" data-chart>
+        <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="일별 방문자와 페이지뷰 / Daily visitors and page views">
+          <defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity="0.32"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>
+          ${grid}${xl}
+          <path d="${area}" fill="url(#ga)" />
+          ${s.hasViews ? `<path d="${smooth('views')}" class="line views" />` : ''}
+          <path d="${vis}" class="line vis" pathLength="1" />
+          <g class="hover" style="display:none"><line class="vline" y1="${pt}" y2="${pt + ih}" /><circle class="dot-v" r="4.5" />${s.hasViews ? '<circle class="dot-w" r="3.5" />' : ''}</g>
+          <rect class="hit" x="${pl}" y="${pt}" width="${iw}" height="${ih}" fill="transparent" />
+        </svg>
+        <div class="tip" hidden></div>
+      </div>
+      <p class="legend"><span><i class="sw vis"></i>${bi('방문자', 'Visitors')}</span>${s.hasViews ? `<span><i class="sw views"></i>${bi('페이지뷰', 'Page views')}</span>` : ''}</p>`;
+  };
+
+  const attachHover = (root: HTMLElement, s: Stats) => {
+    const c = root.querySelector<HTMLElement>('[data-chart]');
+    if (!c) return;
+    const svg = c.querySelector('svg')!;
+    const hit = c.querySelector<SVGRectElement>('.hit')!;
+    const g = c.querySelector<SVGGElement>('.hover')!;
+    const tip = c.querySelector<HTMLElement>('.tip')!;
+    const vb = svg.viewBox.baseVal;
+    const pl = 40, pr = 12, pt = 14, pb = 28;
+    const iw = vb.width - pl - pr, ih = vb.height - pt - pb;
+    const n = s.days.length;
+    const max = yMax(s);
+    const move = (e: PointerEvent) => {
+      const r = svg.getBoundingClientRect();
+      const px = ((e.clientX - r.left) / r.width) * vb.width;
+      const i = Math.min(n - 1, Math.max(0, Math.round(((px - pl) / iw) * (n - 1))));
+      const d = s.days[i];
+      const cx = pl + (n === 1 ? iw / 2 : (i / (n - 1)) * iw);
+      const yv = pt + ih - (d.visitors / max) * ih, yw = pt + ih - (d.views / max) * ih;
+      g.style.display = '';
+      g.querySelector('.vline')!.setAttribute('x1', String(cx)); g.querySelector('.vline')!.setAttribute('x2', String(cx));
+      g.querySelector('.dot-v')!.setAttribute('cx', String(cx)); g.querySelector('.dot-v')!.setAttribute('cy', String(yv));
+      const dw = g.querySelector('.dot-w');
+      if (dw) { dw.setAttribute('cx', String(cx)); dw.setAttribute('cy', String(yw)); }
+      tip.hidden = false;
+      tip.innerHTML = `<b>${fmtDate(d.date)}</b><span><i class="sw vis"></i>${bi('방문자', 'Visitors')} <em>${num(d.visitors)}</em></span>${s.hasViews ? `<span><i class="sw views"></i>${bi('페이지뷰', 'Views')} <em>${num(d.views)}</em></span>` : ''}`;
+      const left = (cx / vb.width) * 100;
+      tip.style.left = `${left}%`;
+      tip.classList.toggle('flip', left > 66);
+    };
+    hit.addEventListener('pointermove', move);
+    hit.addEventListener('pointerdown', move);
+    hit.addEventListener('pointerleave', () => { g.style.display = 'none'; tip.hidden = true; });
+  };
+
+  const donut = (items: Item[]) => {
+    const total = sum(items.map((i) => i.value)) || 1;
+    const r = 54, C = 2 * Math.PI * r;
+    let off = 0;
+    const arcs = items.map((it, i) => {
+      const len = (it.value / total) * C;
+      const el = `<circle r="${r}" cx="70" cy="70" fill="none" class="arc c${i}" stroke-width="18" stroke-dasharray="${Math.max(0, len - 2)} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 70 70)" />`;
+      off += len;
+      return el;
+    }).join('');
+    const legend = items.map((it, i) => `<li><i class="sw c${i}"></i><span class="name">${bi(it.label.ko, it.label.en)}</span><span class="val">${Math.round((it.value / total) * 100)}%</span></li>`).join('');
+    return `<div class="donut"><svg viewBox="0 0 140 140" aria-hidden="true"><circle r="${r}" cx="70" cy="70" fill="none" class="track" stroke-width="18" />${arcs}<text x="70" y="68" text-anchor="middle" class="big">${num(total)}</text><text x="70" y="86" text-anchor="middle" class="small i18n" lang="ko">방문자</text><text x="70" y="86" text-anchor="middle" class="small i18n" lang="en">visitors</text></svg><ul class="legend-list">${legend}</ul></div>`;
+  };
+
+  const bars = (rows: { label: string; value: number; sub?: string; cls?: string }[]) => {
+    const max = Math.max(...rows.map((r) => r.value), 1);
+    return `<ul class="bars">${rows.map((r) => `<li><div class="top"><span class="name">${r.label}</span><span class="val">${num(r.value)}</span></div><div class="track"><div class="fill ${r.cls ?? ''}" data-w="${(r.value / max) * 100}"></div></div></li>`).join('')}</ul>`;
+  };
+
+  const stack = (items: Item[]) => {
+    const total = sum(items.map((i) => i.value)) || 1;
+    return `<div class="stack">${items.map((it, i) => `<div class="seg c${i}" style="flex:${it.value}" title="${it.label.en} ${Math.round((it.value / total) * 100)}%"></div>`).join('')}</div>
+      <ul class="legend-list inline">${items.map((it, i) => `<li><i class="sw c${i}"></i><span class="name">${bi(it.label.ko, it.label.en)}</span><span class="val">${Math.round((it.value / total) * 100)}%</span></li>`).join('')}</ul>`;
+  };
+
+  const hoursChart = (h: number[]) => {
+    const max = Math.max(...h, 1);
+    const peak = h.indexOf(max);
+    return `<div class="hours">${h.map((v, i) => `<div class="hcol${i === peak ? ' peak' : ''}" title="${i}:00 · ${v}"><div class="hbar" data-h="${(v / max) * 100}"></div><span>${i % 6 === 0 ? i : ''}</span></div>`).join('')}</div>
+      <p class="note">${bi(`가장 많이 찾아오는 시간은 ${peak}시 무렵이에요.`, `Most visits arrive around ${peak}:00.`)}</p>`;
+  };
+
+  const card = (title: string, body: string, cls = '') => `<article class="card ${cls}"><h3>${title}</h3>${body}</article>`;
+
+  const render = (s: Stats, err: StatsError | null = null) => {
+    const vis = sum(s.days.map((d) => d.visitors)), views = sum(s.days.map((d) => d.views));
+    const pv = sum(s.prevDays.map((d) => d.visitors)), pw = sum(s.prevDays.map((d) => d.views));
+    const ppv = pct(views, vis), pppv = pct(pw, pv);
+    const search = s.channels.find((c) => c.key === 'search')?.value ?? 0;
+    const kpi = (label: string, value: string, d: string) => `<div class="kpi"><span class="k">${label}</span><strong>${value}</strong>${d}</div>`;
+    const searchPct = Math.round((search / (vis || 1)) * 100);
+    const avg = vis / s.days.length, pavg = pv / (s.prevDays.length || 1);
+    const today = s.days.at(-1)?.visitors ?? 0, yest = s.days.at(-2)?.visitors ?? 0;
+    const kpis = s.hasViews
+      ? [
+          kpi(bi('방문자', 'Visitors'), num(vis), delta(vis, pv)),
+          kpi(bi('페이지뷰', 'Page views'), num(views), delta(views, pw)),
+          kpi(bi('방문당 페이지', 'Pages / visit'), ppv.toFixed(2), delta(ppv, pppv)),
+          kpi(bi('재방문 비율', 'Returning'), Math.round((s.returning ?? 0) * 100) + '%', `<span class="delta flat">${bi(`검색 유입 ${searchPct}%`, `${searchPct}% from search`)}</span>`),
+        ]
+      : [
+          kpi(bi('방문자', 'Visitors'), num(vis), delta(vis, pv)),
+          kpi(bi('하루 평균', 'Daily average'), avg.toFixed(1), delta(avg, pavg)),
+          kpi(bi('오늘', 'Today'), num(today), delta(today, yest)),
+          kpi(bi('검색 유입', 'From search'), searchPct + '%', `<span class="delta flat">${bi('전체 방문 중', 'of all visits')}</span>`),
+        ];
+
+    const errText = err
+      ? err.kind === 'auth'
+        ? bi('API 키가 올바르지 않거나 통계를 읽을 권한이 없어요. 키를 다시 확인해 주세요.', 'The API key is invalid or lacks permission to read statistics. Please check it.')
+        : bi('GoatCounter에 연결하지 못했어요. 잠시 뒤에 다시 시도해 주세요.', "Couldn't reach GoatCounter. Please try again shortly.")
+      : '';
+    const connect = canConnect && !getToken() ? `
+      <section class="connect">
+        <h3>${bi('실제 방문 데이터 연결하기', 'Connect real visit data')}</h3>
+        <ol>
+          <li>${bi('GoatCounter에 로그인하고, 오른쪽 위 계정 이름에서 <b>API</b>로 들어가요.', 'Log in to GoatCounter and open <b>API</b> from your account name at the top right.')}</li>
+          <li>${bi('새 API 키를 만들 때 권한은 <b>통계 읽기</b>만 체크해요.', 'When creating a key, tick only the <b>read statistics</b> permission.')}</li>
+          <li>${bi('만든 키를 아래에 붙여 넣어요.', 'Paste the key below.')}</li>
+        </ol>
+        <form id="connect-form" autocomplete="off">
+          <input id="connect-token" type="password" placeholder="API key" autocomplete="off" spellcheck="false" required />
+          <button type="submit">${bi('연결', 'Connect')}</button>
+        </form>
+        <p class="hint">${bi('키는 이 브라우저에만 저장되고, 저장소나 다른 곳으로 보내지지 않아요.', 'The key stays in this browser only; it is never sent to the repo or anywhere else.')}</p>
+      </section>` : '';
+
+    dash.innerHTML = `
+      <div class="dash-head">
+        <div>
+          <h1>Private</h1>
+          <p class="sub">${bi('누가, 어디에서 찾아오는지 한눈에 봐요.', 'Who comes, and from where, at a glance.')}</p>
+        </div>
+        <div class="tools">
+          ${s.source === 'sample' ? `<span class="badge-sample" title="">${bi('샘플 데이터', 'Sample data')}</span>` : `<span class="badge-live">${bi('실시간', 'Live')}</span>`}
+          <div class="seg-btn" role="group" aria-label="기간 / Range">
+            <button type="button" data-range="7" class="${s.range === 7 ? 'on' : ''}">${bi('7일', '7d')}</button>
+            <button type="button" data-range="30" class="${s.range === 30 ? 'on' : ''}">${bi('30일', '30d')}</button>
+          </div>
+          ${s.source === 'live' ? `<button type="button" class="lock" id="disconnect">${bi('연결 해제', 'Disconnect')}</button>` : ''}
+          <button type="button" class="lock" id="lock">${bi('잠그기', 'Lock')}</button>
+        </div>
+      </div>
+
+      ${err ? `<p class="notice">${errText}</p>` : ''}
+      ${connect}
+      <div class="kpis">${kpis.join('')}</div>
+
+      <div class="grid">
+        ${card(bi('방문 추이', 'Traffic'), areaChart(s), 'wide')}
+        ${card(bi('어떤 경로로 왔나요', 'Where visitors come from'), donut(s.channels))}
+        ${card(bi('유입 사이트', 'Top referrers'), bars(s.referrers.slice(0, 6).map((r) => ({ label: `${r.name === '(direct)' ? bi('직접 입력 · 북마크', 'Direct · bookmark') : r.name}`, value: r.value, cls: 'k-' + r.channel }))))}
+        ${card(bi('많이 본 페이지', 'Top pages'), bars(s.pages.map((p) => ({ label: `${bi(p.title.ko, p.title.en)} <small>${p.path}</small>`, value: p.value }))))}
+        ${card(bi('방문 시간대', 'Time of day'), hoursChart(s.hours))}
+        ${card(bi('기기', 'Devices'), stack(s.devices))}
+        ${card(bi('브라우저', 'Browsers'), stack(s.browsers))}
+        ${card(bi('지역 · 언어', 'Region & language'), stack(s.countries) + '<div class="gap"></div>' + stack(s.langs))}
+      </div>
+      ${s.source === 'sample' ? `<p class="foot">${bi('지금 보이는 숫자는 모양을 보여 주기 위한 샘플이에요. 실제 수집 서비스를 연결하면 진짜 숫자로 바뀝니다.', 'These numbers are samples to show the layout. They become real once an analytics service is connected.')}</p>` : ''}`;
+
+    attachHover(dash, s);
+    dash.querySelectorAll<HTMLButtonElement>('[data-range]').forEach((b) => b.addEventListener('click', () => load(Number(b.dataset.range) as Range)));
+    dash.querySelector('#connect-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const v = (dash.querySelector('#connect-token') as HTMLInputElement).value.trim();
+      if (v) { setToken(v); load(current); }
+    });
+    dash.querySelector('#disconnect')?.addEventListener('click', () => { setToken(null); load(current); });
+    dash.querySelector('#lock')!.addEventListener('click', () => { sessionStorage.removeItem(SESSION); location.reload(); });
+
+    // 막대가 자라나는 효과
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      dash.querySelectorAll<HTMLElement>('.fill').forEach((f) => { f.style.width = f.dataset.w + '%'; });
+      dash.querySelectorAll<HTMLElement>('.hbar').forEach((f) => { f.style.height = f.dataset.h + '%'; });
+      dash.classList.add('ready');
+    }));
+  };
+
+  let current: Range = 30;
+  const load = async (r: Range) => {
+    current = r;
+    if (canConnect && getToken()) {
+      dash.innerHTML = `<p class="loading">${bi('방문 데이터를 불러오는 중이에요…', 'Loading visit data…')}</p>`;
+      try {
+        render(await provider.load(r));
+      } catch (e) {
+        // 키가 틀렸거나 연결이 안 되면 샘플 화면에 이유를 알려 준다. 틀린 키는 지워서 다시 입력할 수 있게 한다.
+        const err = e instanceof StatsError ? e : new StatsError('network');
+        if (err.kind === 'auth') setToken(null);
+        render(await sample.load(r), err);
+      }
+      return;
+    }
+    render(await provider.load(r));
+  };
+
+  const open = async () => {
+    // 내 브라우저의 방문은 통계에서 제외한다(GoatCounter가 읽는 표식)
+    try { localStorage.setItem('skipgc', 't'); } catch {}
+    gate.hidden = true;
+    dash.hidden = false;
+    document.body.classList.add('private-open');
+    await load(current);
+    scrollTo(0, 0);
+  };
+
+  if (sessionStorage.getItem(SESSION) === '1') open();
+</script>
+
+<style>
+  /* ───── 잠금 화면 ───── */
+  .gate { min-height: calc(100svh - var(--header-h, 4rem) - 5rem); display: flex; align-items: center; justify-content: center; padding: 1rem 0 2rem; }
+  .gate[hidden] { display: none; }
+  .stage { display: flex; flex-direction: column; align-items: center; width: min(19rem, 100%); }
+  .duck { width: 9.5rem; height: auto; overflow: visible; margin-bottom: -1.2rem; position: relative; z-index: 1; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.12)); }
+  .head { transform-box: view-box; transform-origin: 50px 70px; }
+  .eyes, .eyes-happy, .sweat, .oops { opacity: 0; }
+  .glasses { transition: transform 0.35s cubic-bezier(0.3, 1.4, 0.5, 1); }
+  .eyes, .eyes-happy, .sweat, .oops, .smile { transition: opacity 0.2s; }
+
+  /* 입력 중: 키를 쪼아 누르는 고개짓 */
+  .gate.tick .head { animation: peck 0.22s ease-out; }
+  @keyframes peck { 40% { transform: translateY(5px) rotate(3deg); } }
+  /* 틀림: 선글라스가 흘러내리고 놀란 눈, 땀방울, 도리도리 */
+  .gate[data-state='error'] .glasses { transform: translateY(13px) rotate(-4deg); transform-origin: 50px 52px; }
+  .gate[data-state='error'] .eyes { opacity: 1; }
+  .gate[data-state='error'] .sweat, .gate[data-state='error'] .oops { opacity: 1; }
+  .gate[data-state='error'] .smile { opacity: 0; }
+  .gate[data-state='error'] .head { animation: shake 0.5s ease-in-out; }
+  @keyframes shake { 15% { transform: rotate(-7deg); } 35% { transform: rotate(6deg); } 55% { transform: rotate(-5deg); } 75% { transform: rotate(3deg); } }
+  /* 성공: 선글라스를 이마 위로 올리고 웃는 눈 */
+  .gate[data-state='ok'] .glasses { transform: translateY(-20px); }
+  .gate[data-state='ok'] .eyes-happy { opacity: 1; }
+  .gate[data-state='ok'] .head { animation: hop 0.6s ease-out; }
+  @keyframes hop { 30% { transform: translateY(-8px); } 60% { transform: translateY(1px); } }
+  @media (prefers-reduced-motion: reduce) { .gate .head, .gate.tick .head { animation: none !important; } .glasses { transition: none; } }
+
+  .screen { position: relative; z-index: 2; background: var(--bg-subtle); border: 1px solid var(--border); border-radius: 14px; padding: 0.8rem 1.4rem; box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.08); }
+  .dots { display: inline-flex; gap: 0.9rem; }
+  .dots i { width: 0.8rem; height: 0.8rem; border-radius: 50%; border: 2px solid var(--text-muted); transition: background 0.15s, border-color 0.15s, transform 0.15s; }
+  .dots i.on { background: var(--accent); border-color: var(--accent); transform: scale(1.12); }
+  .gate[data-state='error'] .dots i { border-color: #ef4444; background: #ef4444; }
+  .gate[data-state='ok'] .dots i { border-color: #22c55e; background: #22c55e; }
+  .msg { margin: 0.9rem 0 1rem; min-height: 1.5em; font-size: 0.95rem; color: var(--text-muted); text-align: center; }
+  .msg.bad { color: #ef4444; }
+  .msg.good { color: #16a34a; font-weight: 600; }
+
+  .pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6rem; width: 100%; }
+  .key {
+    height: 3.5rem; font: inherit; font-size: 1.35rem; font-weight: 700; color: var(--text); cursor: pointer;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 14px;
+    box-shadow: 0 4px 0 var(--border); transition: transform 0.08s, box-shadow 0.08s, border-color 0.15s, color 0.15s;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .key:hover { border-color: var(--accent); color: var(--accent); }
+  .key:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--border); }
+  .key:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .key.aux { color: var(--text-muted); background: var(--bg-subtle); }
+  .key.aux[data-key='enter'] { color: #FF9F43; }
+  @media (max-width: 30rem) { .key { height: 3.8rem; } }
+
+  /* ───── 대시보드 ───── */
+  .dash { position: relative; left: 50%; width: min(70rem, calc(100vw - 2.5rem)); transform: translateX(-50%); padding-bottom: 3rem; --c0: #2563eb; --c1: #0ea5a4; --c2: #f59e0b; --c3: #8b5cf6; --c4: #94a3b8; --c5: #ec4899; }
+  :global(html[data-theme='dark']) .dash { --c0: #d97757; --c1: #4fb3b0; --c2: #e5b567; --c3: #a78bfa; --c4: #7d8794; --c5: #f472b6; }
+  .dash[hidden] { display: none; }
+  .dash :global(h1) { margin: 0; font-size: 2rem; letter-spacing: -0.02em; }
+  .dash :global(.sub) { margin: 0.2rem 0 0; color: var(--text-muted); }
+  .dash :global(.dash-head) { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; padding-bottom: 1rem; border-bottom: 2px solid var(--text); }
+  .dash :global(.tools) { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+  .dash :global(.badge-sample), .dash :global(.badge-live) { font-size: 0.78rem; font-weight: 700; padding: 0.2rem 0.65rem; border-radius: 999px; }
+  .dash :global(.badge-sample) { color: #b45309; background: color-mix(in srgb, #f59e0b 16%, transparent); border: 1px solid color-mix(in srgb, #f59e0b 45%, transparent); }
+  .dash :global(.badge-live) { color: #15803d; background: color-mix(in srgb, #22c55e 16%, transparent); border: 1px solid color-mix(in srgb, #22c55e 45%, transparent); }
+  .dash :global(.seg-btn) { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; padding: 2px; background: var(--bg-subtle); }
+  .dash :global(.seg-btn button) { font: inherit; font-size: 0.85rem; border: 0; background: none; color: var(--text-muted); padding: 0.25rem 0.8rem; border-radius: 999px; cursor: pointer; }
+  .dash :global(.seg-btn button.on) { background: var(--bg); color: var(--text); font-weight: 700; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15); }
+  .dash :global(.lock) { font: inherit; font-size: 0.85rem; padding: 0.3rem 0.8rem; border-radius: 999px; border: 1px solid var(--border); background: none; color: var(--text-muted); cursor: pointer; }
+  .dash :global(.lock:hover) { color: var(--accent); border-color: var(--accent); }
+
+  .dash :global(.kpis) { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.9rem; margin: 1.3rem 0 0.9rem; }
+  .dash :global(.kpi) { padding: 1rem 1.1rem; border: 1px solid var(--border); border-radius: 14px; background: var(--bg); display: flex; flex-direction: column; gap: 0.25rem; }
+  .dash :global(.kpi .k) { font-size: 0.85rem; color: var(--text-muted); }
+  .dash :global(.kpi strong) { font-size: 1.9rem; letter-spacing: -0.02em; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .dash :global(.delta) { font-size: 0.8rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .dash :global(.delta.up) { color: #16a34a; }
+  .dash :global(.delta.down) { color: #ef4444; }
+  .dash :global(.delta.flat) { color: var(--text-muted); font-weight: 500; }
+
+  .dash :global(.grid) { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.9rem; }
+  .dash :global(.card) { grid-column: span 2; padding: 1.1rem 1.2rem 1.2rem; border: 1px solid var(--border); border-radius: 14px; background: var(--bg); min-width: 0; }
+  .dash :global(.card.wide) { grid-column: span 4; }
+  .dash :global(.card) { display: flex; flex-direction: column; }
+  .dash :global(.card .hours) { flex: 1; min-height: 9rem; }
+  .dash :global(.gap) { height: 1.1rem; }
+  .dash :global(.card h3) { margin: 0 0 0.9rem; font-size: 0.95rem; font-weight: 700; }
+  .dash :global(.foot) { margin: 1.4rem 0 0; font-size: 0.88rem; color: var(--text-muted); text-align: center; }
+
+  .dash :global(.notice) { margin: 1rem 0 0; padding: 0.7rem 1rem; border-radius: 12px; font-size: 0.9rem; color: #b91c1c; background: color-mix(in srgb, #ef4444 10%, transparent); border: 1px solid color-mix(in srgb, #ef4444 35%, transparent); }
+  .dash :global(.loading) { text-align: center; color: var(--text-muted); padding: 6rem 0; }
+  .dash :global(.connect) { margin: 1.2rem 0 0; padding: 1.1rem 1.3rem 1.2rem; border: 1px dashed var(--accent); border-radius: 14px; background: color-mix(in srgb, var(--accent) 5%, transparent); }
+  .dash :global(.connect h3) { margin: 0 0 0.5rem; font-size: 1rem; }
+  .dash :global(.connect ol) { margin: 0 0 0.9rem; padding-left: 1.2rem; font-size: 0.9rem; color: var(--text-muted); display: flex; flex-direction: column; gap: 0.2rem; }
+  .dash :global(.connect form) { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+  .dash :global(.connect input) { flex: 1; min-width: 12rem; font: inherit; padding: 0.5rem 0.8rem; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); color: var(--text); }
+  .dash :global(.connect input:focus) { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .dash :global(.connect button) { font: inherit; font-weight: 700; padding: 0.5rem 1.2rem; border: 0; border-radius: 10px; background: var(--accent); color: #fff; cursor: pointer; }
+  .dash :global(.connect .hint) { margin: 0.7rem 0 0; font-size: 0.8rem; color: var(--text-muted); }
+
+  /* 면적 차트 */
+  .dash :global(.chart) { position: relative; }
+  .dash :global(.chart svg) { width: 100%; height: auto; display: block; overflow: visible; touch-action: pan-y; }
+  .dash :global(svg .gl) { stroke: var(--border); stroke-width: 1; }
+  .dash :global(svg .tick) { fill: var(--text-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .dash :global(.line) { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  .dash :global(.line.vis) { stroke: var(--accent); stroke-width: 2.6; }
+  .dash :global(.line.views) { stroke: var(--text-muted); stroke-width: 1.6; stroke-dasharray: 4 4; opacity: 0.8; }
+  .dash :global(.vline) { stroke: var(--text-muted); stroke-width: 1; stroke-dasharray: 3 3; }
+  .dash :global(.dot-v) { fill: var(--accent); stroke: var(--bg); stroke-width: 2; }
+  .dash :global(.dot-w) { fill: var(--text-muted); stroke: var(--bg); stroke-width: 2; }
+  .dash :global(.tip) { position: absolute; top: 0; transform: translateX(14px); pointer-events: none; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 0.5rem 0.7rem; font-size: 0.82rem; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16); display: flex; flex-direction: column; gap: 0.2rem; white-space: nowrap; z-index: 3; }
+  .dash :global(.tip.flip) { transform: translateX(calc(-100% - 14px)); }
+  .dash :global(.tip[hidden]) { display: none; }
+  .dash :global(.tip > span) { display: flex; align-items: center; gap: 0.35rem; }
+  .dash :global(.tip em) { font-style: normal; font-weight: 700; margin-left: 0.3rem; font-variant-numeric: tabular-nums; }
+  .dash :global(.legend) { display: flex; gap: 1.1rem; margin: 0.6rem 0 0; font-size: 0.82rem; color: var(--text-muted); }
+  .dash :global(.legend > span) { display: inline-flex; align-items: center; gap: 0.35rem; }
+  .dash :global(.sw) { display: inline-block; width: 0.65rem; height: 0.65rem; border-radius: 3px; flex: none; }
+  .dash :global(.sw.vis) { background: var(--accent); }
+  .dash :global(.sw.views) { background: var(--text-muted); }
+  .dash :global(.sw.c0), .dash :global(.arc.c0), .dash :global(.seg.c0) { background: var(--c0); stroke: var(--c0); }
+  .dash :global(.sw.c1), .dash :global(.arc.c1), .dash :global(.seg.c1) { background: var(--c1); stroke: var(--c1); }
+  .dash :global(.sw.c2), .dash :global(.arc.c2), .dash :global(.seg.c2) { background: var(--c2); stroke: var(--c2); }
+  .dash :global(.sw.c3), .dash :global(.arc.c3), .dash :global(.seg.c3) { background: var(--c3); stroke: var(--c3); }
+  .dash :global(.sw.c4), .dash :global(.arc.c4), .dash :global(.seg.c4) { background: var(--c4); stroke: var(--c4); }
+  .dash :global(.sw.c5), .dash :global(.arc.c5), .dash :global(.seg.c5) { background: var(--c5); stroke: var(--c5); }
+  .dash :global(.arc) { background: none !important; }
+  .dash :global(.sw.c0) { stroke: none; } .dash :global(.sw.c1) { stroke: none; } .dash :global(.sw.c2) { stroke: none; } .dash :global(.sw.c3) { stroke: none; } .dash :global(.sw.c4) { stroke: none; } .dash :global(.sw.c5) { stroke: none; }
+  .dash :global(.seg) { stroke: none !important; }
+
+  /* 도넛 */
+  .dash :global(.donut) { display: flex; flex-direction: column; align-items: center; gap: 0.8rem; }
+  .dash :global(.donut svg) { width: 9.5rem; height: 9.5rem; }
+  .dash :global(.donut .track) { stroke: var(--bg-subtle); }
+  .dash :global(.donut .big) { fill: var(--text); font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .dash :global(.donut .small) { fill: var(--text-muted); font-size: 10px; }
+  .dash :global(.arc) { transition: stroke-dasharray 0.8s ease; }
+  .dash :global(.legend-list) { list-style: none; margin: 0; padding: 0; width: 100%; display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.88rem; }
+  .dash :global(.legend-list li) { display: flex; align-items: center; gap: 0.5rem; }
+  .dash :global(.legend-list .name) { flex: 1; }
+  .dash :global(.legend-list .val) { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+  .dash :global(.legend-list.inline) { margin-top: 0.8rem; flex-direction: row; flex-wrap: wrap; gap: 0.35rem 1rem; }
+  .dash :global(.legend-list.inline li) { width: auto; }
+  .dash :global(.legend-list.inline .name) { flex: none; }
+
+  /* 막대 목록 */
+  .dash :global(.bars) { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.7rem; }
+  .dash :global(.bars .top) { display: flex; justify-content: space-between; gap: 0.6rem; font-size: 0.88rem; margin-bottom: 0.25rem; }
+  .dash :global(.bars .name small) { color: var(--text-muted); margin-left: 0.3rem; font-size: 0.78rem; }
+  .dash :global(.bars .val) { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .dash :global(.bars .track) { height: 0.5rem; background: var(--bg-subtle); border-radius: 999px; overflow: hidden; }
+  .dash :global(.bars .fill) { height: 100%; width: 0; background: var(--accent); border-radius: 999px; transition: width 0.8s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .dash :global(.fill.k-search) { background: var(--c1); }
+  .dash :global(.fill.k-direct) { background: var(--c0); }
+  .dash :global(.fill.k-social) { background: var(--c2); }
+  .dash :global(.fill.k-github) { background: var(--c3); }
+  .dash :global(.fill.k-other) { background: var(--c4); }
+
+  /* 시간대 */
+  .dash :global(.hours) { display: grid; grid-template-columns: repeat(24, 1fr); gap: 3px; align-items: end; }
+  .dash :global(.hcol) { height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 0.3rem; }
+  .dash :global(.hbar) { width: 100%; height: 0; background: color-mix(in srgb, var(--accent) 38%, transparent); border-radius: 3px 3px 0 0; transition: height 0.8s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .dash :global(.hcol.peak .hbar) { background: var(--accent); }
+  .dash :global(.hcol span) { font-size: 0.68rem; color: var(--text-muted); height: 0.9rem; line-height: 0.9rem; }
+  .dash :global(.note) { margin: 0.7rem 0 0; font-size: 0.85rem; color: var(--text-muted); }
+
+  /* 누적 막대(기기·브라우저·지역·언어) */
+  .dash :global(.stack) { display: flex; gap: 3px; height: 0.9rem; border-radius: 999px; overflow: hidden; }
+  .dash :global(.stack .seg) { border-radius: 3px; min-width: 3px; }
+
+  /* 처음 나타날 때 */
+  @media (prefers-reduced-motion: no-preference) {
+    .dash :global(.card), .dash :global(.kpi) { animation: rise 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+    .dash :global(.kpi:nth-child(2)) { animation-delay: 0.05s; } .dash :global(.kpi:nth-child(3)) { animation-delay: 0.1s; } .dash :global(.kpi:nth-child(4)) { animation-delay: 0.15s; }
+    .dash :global(.card:nth-child(2)) { animation-delay: 0.1s; } .dash :global(.card:nth-child(3)) { animation-delay: 0.16s; } .dash :global(.card:nth-child(4)) { animation-delay: 0.22s; }
+    .dash :global(.card:nth-child(5)) { animation-delay: 0.28s; } .dash :global(.card:nth-child(n+6)) { animation-delay: 0.34s; }
+    .dash :global(.line.vis) { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 1.1s ease-out 0.2s forwards; }
+    @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+    @keyframes draw { to { stroke-dashoffset: 0; } }
+  }
+  @media (prefers-reduced-motion: reduce) { .dash :global(.line.vis) { stroke-dasharray: none; } }
+
+  @media (max-width: 52rem) {
+    .dash :global(.kpis) { grid-template-columns: repeat(2, 1fr); }
+    .dash :global(.grid) { grid-template-columns: repeat(2, 1fr); }
+    .dash :global(.card), .dash :global(.card.wide) { grid-column: span 2; }
+    .dash :global(.card:not(.wide)) { grid-column: span 2; }
+  }
+</style>
