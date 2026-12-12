@@ -9,3 +9,6 @@ export const AUTHOR = 'Kang Minseok';
 export const GITHUB_URL = 'https://github.com/Kang-Minseokk';
 // 방문 통계(GoatCounter) 사이트 코드. https://<코드>.goatcounter.com 의 <코드> 부분이다. 비워 두면 수집 스크립트를 넣지 않는다.
 export const GOATCOUNTER_CODE = 'minseokblog';
+// 비밀번호(4자리)로 암호화한 GoatCounter 읽기 키. 비밀 공간에서 "코드 만들기"로 생성한 값을 넣는다. 비워 두면 기기마다 키를 직접 입력한다.
+// 4자리 비밀번호는 무차별 대입에 약하므로, 이 키는 반드시 "통계 읽기" 권한만 가진 것을 쓴다(노출돼도 집계 통계만 보임, 키는 GoatCounter에서 언제든 폐기 가능).
+export const GOATCOUNTER_SEALED = '';

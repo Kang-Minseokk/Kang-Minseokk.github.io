@@ -1,5 +1,5 @@
 import type { L } from '../i18n';
-import { GOATCOUNTER_CODE } from '../consts';
+import { GOATCOUNTER_CODE, GOATCOUNTER_SEALED } from '../consts';
 
 // /private/ 대시보드가 쓰는 통계 데이터의 모양과 공급처.
 // 지금은 실제 수집 서비스가 연결돼 있지 않아서 "샘플 데이터"를 보여 준다.
@@ -136,6 +136,35 @@ const TOKEN_KEY = 'gc-token';
 export const canConnect = Boolean(GOATCOUNTER_CODE);
 export const getToken = (): string | null => { try { return localStorage.getItem(TOKEN_KEY); } catch { return null; } };
 export const setToken = (t: string | null) => { try { t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY); } catch {} };
+
+// ---- 키 암호화(비밀번호로 잠근 키를 저장소에 두고, 비밀번호를 맞게 입력하면 풀어서 쓴다) ----
+export const hasSealed = Boolean(GOATCOUNTER_SEALED);
+const b64 = (u: Uint8Array) => btoa(String.fromCharCode(...u));
+const unb64 = (t: string) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0));
+const deriveKey = async (pin: string, salt: Uint8Array) => {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 600000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+};
+export async function sealToken(token: string, pin: string): Promise<string> {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await deriveKey(pin, salt);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(token)));
+  return [b64(salt), b64(iv), b64(ct)].join('.');
+}
+export async function openToken(blob: string, pin: string): Promise<string | null> {
+  try {
+    const [salt, iv, ct] = blob.split('.').map(unb64);
+    const key = await deriveKey(pin, salt);
+    return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ct));
+  } catch { return null; }
+}
+// 비밀번호를 맞게 눌러 열 때, 저장된 암호화 키가 있고 이 브라우저에 키가 없으면 풀어서 저장한다
+export async function unlockToken(pin: string) {
+  if (!GOATCOUNTER_SEALED || getToken()) return;
+  const t = await openToken(GOATCOUNTER_SEALED, pin);
+  if (t) setToken(t);
+}
 
 export class StatsError extends Error {
   kind: 'auth' | 'network' | 'rate';

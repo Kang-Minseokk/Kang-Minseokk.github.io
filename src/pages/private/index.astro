@@ -75,7 +75,7 @@ import Bi from '../../components/Bi.astro';
 </Base>
 
 <script>
-  import { provider, sample, canConnect, getToken, setToken, StatsError, type Range, type Stats, type Item } from '../../lib/analytics';
+  import { provider, sample, canConnect, getToken, setToken, sealToken, hasSealed, unlockToken, StatsError, type Range, type Stats, type Item } from '../../lib/analytics';
 
   // ───────── 잠금: 비밀번호 확인 ─────────
   // 주의: 정적 사이트라서 이 확인은 브라우저 안에서만 이뤄진다. "문패" 수준이며, 민감한 데이터를 지키는 자물쇠가 아니다.
@@ -129,6 +129,8 @@ import Bi from '../../components/Bi.astro';
       msg.classList.add('good');
       say(bi('어서 오세요! 😊', 'Welcome in! 😊'));
       sessionStorage.setItem(SESSION, '1');
+      // 저장소에 암호화된 키가 있으면, 방금 누른 비밀번호로 풀어서 이 브라우저에 저장한다(성공 애니메이션이 도는 동안 진행)
+      await unlockToken(code).catch(() => {});
       setTimeout(open, reduce ? 200 : 1100);
       return;
     }
@@ -316,6 +318,16 @@ import Bi from '../../components/Bi.astro';
         ? bi('API 키가 올바르지 않거나 통계를 읽을 권한이 없어요. 키를 다시 확인해 주세요.', 'The API key is invalid or lacks permission to read statistics. Please check it.')
         : bi('GoatCounter에 연결하지 못했어요. 잠시 뒤에 다시 시도해 주세요.', "Couldn't reach GoatCounter. Please try again shortly.")
       : '';
+    const seal = s.source === 'live' && !hasSealed ? `
+      <section class="connect seal">
+        <h3>${bi('다른 기기에서도 바로 보기', 'See it right away on other devices')}</h3>
+        <p class="hint" style="margin:0 0 0.7rem">${bi('이 키를 비밀번호 4자리로 암호화한 코드를 만들어요. 이 코드를 블로그 설정에 넣으면, 비밀번호만 누르면 키 입력 없이 바로 실제 데이터가 보여요. (4자리라 완전히 안전하진 않아서, 통계 읽기 권한만 있는 키를 쓰는 걸 전제로 해요.)', 'This makes a code that locks your key with the 4-digit passcode. Put it in the site settings and the passcode alone shows real data, with no key entry. (A 4-digit code is not fully secure, so this assumes a read-only key.)')}</p>
+        <form id="seal-form" autocomplete="off">
+          <input id="seal-pin" type="password" inputmode="numeric" maxlength="4" placeholder="${'····'}" autocomplete="off" required />
+          <button type="submit">${bi('코드 만들기', 'Make code')}</button>
+        </form>
+        <textarea id="seal-out" readonly rows="3" hidden></textarea>
+      </section>` : '';
     const connect = canConnect && !getToken() ? `
       <section class="connect">
         <h3>${bi('실제 방문 데이터 연결하기', 'Connect real visit data')}</h3>
@@ -350,6 +362,7 @@ import Bi from '../../components/Bi.astro';
 
       ${err ? `<p class="notice">${errText}</p>` : ''}
       ${connect}
+      ${seal}
       <div class="kpis">${kpis.join('')}</div>
 
       <div class="grid">
@@ -370,6 +383,18 @@ import Bi from '../../components/Bi.astro';
       e.preventDefault();
       const v = (dash.querySelector('#connect-token') as HTMLInputElement).value.trim();
       if (v) { setToken(v); load(current); }
+    });
+    dash.querySelector('#seal-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const pin = (dash.querySelector('#seal-pin') as HTMLInputElement).value.trim();
+      const out = dash.querySelector('#seal-out') as HTMLTextAreaElement;
+      const tok = getToken();
+      if (!/^\d{4}$/.test(pin) || !tok) return;
+      // 잘못된 비밀번호로 만들면 나중에 못 열기 때문에, 실제 비밀번호와 같은지 먼저 확인한다
+      if ((await sha('blog-private:' + pin)) !== HASH) { out.hidden = false; out.value = '비밀번호가 달라요. 비밀 공간을 여는 4자리와 같아야 해요.'; return; }
+      out.hidden = false;
+      out.value = await sealToken(tok, pin);
+      out.select();
     });
     dash.querySelector('#disconnect')?.addEventListener('click', () => { setToken(null); load(current); });
     dash.querySelector('#lock')!.addEventListener('click', () => { sessionStorage.removeItem(SESSION); location.reload(); });
@@ -509,6 +534,7 @@ import Bi from '../../components/Bi.astro';
   .dash :global(.connect input) { flex: 1; min-width: 12rem; font: inherit; padding: 0.5rem 0.8rem; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); color: var(--text); }
   .dash :global(.connect input:focus) { outline: 2px solid var(--accent); outline-offset: 1px; }
   .dash :global(.connect button) { font: inherit; font-weight: 700; padding: 0.5rem 1.2rem; border: 0; border-radius: 10px; background: var(--accent); color: #fff; cursor: pointer; }
+  .dash :global(.seal textarea) { width: 100%; margin-top: 0.6rem; font: 0.75rem/1.4 ui-monospace, monospace; padding: 0.5rem 0.7rem; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); color: var(--text); resize: vertical; word-break: break-all; }
   .dash :global(.connect .hint) { margin: 0.7rem 0 0; font-size: 0.8rem; color: var(--text-muted); }
 
   /* 면적 차트 */
