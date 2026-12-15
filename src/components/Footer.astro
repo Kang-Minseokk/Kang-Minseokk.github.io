@@ -4,9 +4,20 @@ import Bi from './Bi.astro';
 import { AUTHOR, GITHUB_URL, GOATCOUNTER_CODE } from '../consts';
 ---
 <footer>
+  <nav class="links" aria-label="Site">
+    <a href="/#about"><Bi ko="소개" en="About" /></a>
+    <a href="/roadmap/"><Bi ko="로드맵" en="Roadmap" /></a>
+    <a href="/rss.xml">RSS</a>
+  </nav>
   <div class="row">
     <span>© {new Date().getFullYear()} {AUTHOR}</span>
-    <span class="right"><a href="/rss.xml">RSS</a><GitHubIcon href={GITHUB_URL} size={18} /></span>
+    <span class="right">
+      <GitHubIcon href={GITHUB_URL} size={18} />
+      <!-- 주인 전용 공간: 눈에 띄지 않게 작은 자물쇠로만 둔다 -->
+      <a class="lock" href="/private/" aria-label="Private" title="Private">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
+      </a>
+    </span>
   </div>
   {GOATCOUNTER_CODE && (
     <p class="note">
@@ -21,7 +32,12 @@ import { AUTHOR, GITHUB_URL, GOATCOUNTER_CODE } from '../consts';
 <style>
   footer { max-width: var(--width); margin: 4rem auto 0; padding: 1.5rem 1.25rem 3rem; border-top: 1px solid var(--border);
     color: var(--text-muted); font-size: 0.875rem; }
-  .row { display: flex; justify-content: space-between; }
+  .links { display: flex; gap: 1.2rem; margin-bottom: 0.9rem; }
+  .links a { text-decoration: none; }
+  .links a:hover { color: var(--text); }
+  .row { display: flex; justify-content: space-between; align-items: center; }
+  .lock { display: inline-flex; opacity: 0.55; }
+  .lock:hover { opacity: 1; color: var(--accent); }
   .note { margin: 0.9rem 0 0; font-size: 0.78rem; line-height: 1.5; opacity: 0.85; }
   a { color: inherit; }
   .right { display: flex; align-items: center; gap: 0.9rem; }
