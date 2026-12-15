@@ -4,6 +4,7 @@ import Bi from '../../components/Bi.astro';
 import Category from '../../components/Category.astro';
 import Base from '../../layouts/Base.astro';
 import { getPosts, dateL } from '../../utils';
+import { coverSvg } from '../../lib/look';
 
 export async function getStaticPaths() {
   const posts = await getPosts();
@@ -12,7 +13,7 @@ export async function getStaticPaths() {
 const { post } = Astro.props;
 const { Content } = await render(post);
 const site = Astro.site!.toString().replace(/\/$/, '');
-const { title, title_en, description, pubDate, updatedDate, tags, category } = post.data;
+const { title, title_en, description, pubDate, updatedDate, tags, category, tone, cover, divider, size } = post.data;
 ---
 <Base title={title} titleEn={title_en ?? title} description={description}>
   <script type="application/ld+json" slot="head" set:html={JSON.stringify({
@@ -27,7 +28,8 @@ const { title, title_en, description, pubDate, updatedDate, tags, category } = p
     mainEntityOfPage: `${site}/posts/${post.id}/`,
     author: { '@type': 'Person', name: '강민석', alternateName: 'Minseok Kang', url: `${site}/` },
   }).replace(/</g, '\\u003c')} />
-  <article>
+  <article class="post" data-tone={tone} data-divider={divider} data-size={size}>
+    {cover && <div class="cover" set:html={coverSvg(cover)} />}
     <header>
       <h1><Bi ko={title} en={title_en ?? title} /></h1>
       <div class="meta">
@@ -42,11 +44,3 @@ const { title, title_en, description, pubDate, updatedDate, tags, category } = p
     <div class="prose"><Content /></div>
   </article>
 </Base>
-
-<style>
-  header { margin-bottom: 2.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--border); }
-  h1 { font-size: 2.1rem; margin: 0 0 0.6rem; }
-  .meta { color: var(--text-muted); font-size: 0.9rem; display: flex; gap: 0.5rem; }
-  .tags { margin-top: 0.8rem; display: flex; gap: 0.6rem; flex-wrap: wrap; font-size: 0.9rem; align-items: center; }
-  .tags a { text-decoration: none; }
-</style>

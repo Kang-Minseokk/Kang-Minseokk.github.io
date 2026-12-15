@@ -86,3 +86,43 @@ a .swap { cursor: pointer; }
      --text="로마는 하루아침에 이루어지지 않았다 로마" --flavor=woff --output-file=public/fonts/gowun-batang-title-ko.woff
    (npm i @fontsource/gowun-batang 가 필요) */
 @font-face { font-family: 'Title KR'; src: url('/fonts/gowun-batang-title-ko.woff') format('woff'); font-weight: 700; font-display: swap; }
+
+
+/* ───────── 글의 시각 디자인 (.post, frontmatter의 tone/cover/divider/size) ─────────
+   색은 정해진 분위기 6가지. 기본(없음)은 사이트 강조색을 그대로 쓴다. 값은 src/lib/look.ts 의 선택지와 맞춘다. */
+.post { --pa: var(--accent); --pa2: color-mix(in srgb, var(--accent) 55%, #fff); --pa-soft: color-mix(in srgb, var(--pa) 20%, transparent); }
+.post[data-tone='sky']   { --pa: #3b78e0; --pa2: #8ab4ff; }
+.post[data-tone='sage']  { --pa: #3f9b57; --pa2: #8fd69d; }
+.post[data-tone='sand']  { --pa: #c0841a; --pa2: #ffd27a; }
+.post[data-tone='plum']  { --pa: #8b5cd6; --pa2: #cdb0ff; }
+.post[data-tone='coral'] { --pa: #d9694a; --pa2: #ffa585; }
+.post[data-tone='teal']  { --pa: #2f948a; --pa2: #77dccc; }
+[data-theme='dark'] .post[data-tone='sky']   { --pa: #6ea0ff; --pa2: #3e63b8; }
+[data-theme='dark'] .post[data-tone='sage']  { --pa: #6cc283; --pa2: #327a47; }
+[data-theme='dark'] .post[data-tone='sand']  { --pa: #e2b24d; --pa2: #8e6718; }
+[data-theme='dark'] .post[data-tone='plum']  { --pa: #b892f2; --pa2: #6c45aa; }
+[data-theme='dark'] .post[data-tone='coral'] { --pa: #ea8e6e; --pa2: #a8502f; }
+[data-theme='dark'] .post[data-tone='teal']  { --pa: #62cdbf; --pa2: #26766c; }
+
+.post > header { margin-bottom: 2.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--border); }
+.post > header h1 { font-size: 2.1rem; margin: 0 0 0.6rem; }
+.post > header h1::after { content: ''; display: block; width: 2.6rem; height: 4px; border-radius: 2px; margin-top: 0.7rem; background: var(--pa); }
+.post .meta { color: var(--text-muted); font-size: 0.9rem; display: flex; gap: 0.5rem; }
+.post .tags { margin-top: 0.8rem; display: flex; gap: 0.6rem; flex-wrap: wrap; font-size: 0.9rem; align-items: center; }
+.post .tags a { text-decoration: none; color: var(--pa); }
+
+.post .cover { position: relative; height: 9.5rem; border-radius: 14px; overflow: hidden; margin: 0 0 1.8rem; background: linear-gradient(135deg, var(--pa), var(--pa2)); }
+.post .cover .cover-art { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+.post .prose a { color: var(--pa); }
+.post .prose strong { font-weight: 700; background: linear-gradient(transparent 60%, var(--pa-soft) 0); }
+.post .prose h2 { border-bottom: 0; padding: 0 0 0 0.8rem; border-left: 4px solid var(--pa); }
+.post .prose blockquote { border-left-color: var(--pa); background: var(--pa-soft); border-radius: 0 10px 10px 0; color: var(--text); padding: 0.4rem 1.1rem; }
+.post .prose hr { border: 0; height: 1.4rem; margin: 2.6rem 0; position: relative; }
+.post .prose hr::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; border-top: 1px solid var(--border); }
+.post[data-divider='dots'] .prose hr::before { border: 0; top: 0; height: 100%; text-align: center; content: '·  ·  ·'; color: var(--pa); letter-spacing: 0.5em; line-height: 1.4rem; font-weight: 700; }
+.post[data-divider='wave'] .prose hr::before { border: 0; top: 0; height: 100%; background: var(--pa); opacity: 0.55;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='10'%3E%3Cpath d='M0 5 Q6 0 12 5 T24 5' fill='none' stroke='black' stroke-width='1.6'/%3E%3C/svg%3E") repeat-x center / 24px 10px;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='10'%3E%3Cpath d='M0 5 Q6 0 12 5 T24 5' fill='none' stroke='black' stroke-width='1.6'/%3E%3C/svg%3E") repeat-x center / 24px 10px; }
+.post[data-size='large'] .prose { font-size: 1.16rem; line-height: 1.95; }
+.post[data-size='large'] .prose p { margin: 1.4rem 0; }

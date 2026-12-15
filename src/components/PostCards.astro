@@ -4,6 +4,7 @@ import type { CollectionEntry } from 'astro:content';
 import Bi from './Bi.astro';
 import Category from './Category.astro';
 import { dateL } from '../utils';
+import { coverSvg } from '../lib/look';
 interface Props { posts: CollectionEntry<'posts'>[]; variant?: 'home' | 'full' }
 const { posts, variant = 'full' } = Astro.props;
 
@@ -20,10 +21,13 @@ const pick = (id: string) => palettes[[...id].reduce((a, c) => (a * 31 + c.charC
     const d = dateL(p.data.pubDate);
     return (
       <article class="card" data-reveal style={`--i:${i}`}>
-        <div class="thumb" style={`--c1:${c1};--c2:${c2}`}>
+        <div class:list={['thumb', 'post']} data-tone={p.data.tone} style={`--c1:${c1};--c2:${c2}`}>
           {p.data.thumbnail
             ? <img src={p.data.thumbnail} alt="" loading="lazy" />
-            : <span class="initial" aria-hidden="true">{[...p.data.title][0]}</span>}
+            : <>
+                {(p.data.cover || p.data.tone) && <Fragment set:html={coverSvg(p.data.cover ?? 'circles')} />}
+                <span class="initial" aria-hidden="true">{[...p.data.title][0]}</span>
+              </>}
         </div>
         <div class="body">
           {variant === 'full' && (
@@ -57,6 +61,8 @@ const pick = (id: string) => palettes[[...id].reduce((a, c) => (a * 31 + c.charC
 
   .thumb { position: relative; aspect-ratio: 16 / 10; overflow: hidden; background: linear-gradient(135deg, var(--c1), var(--c2)); }
   .full .thumb { aspect-ratio: 2 / 1; }
+  .thumb[data-tone] { background: linear-gradient(135deg, var(--pa), var(--pa2)); }
+  .thumb :global(.cover-art) { position: absolute; inset: 0; width: 100%; height: 100%; }
   .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.5s ease; }
   .card:hover .thumb img, .card:hover .initial { transform: scale(1.06); }
   .initial { position: absolute; inset: 0; display: grid; place-items: center; font-size: 3.4rem; font-weight: 800; color: rgba(255, 255, 255, 0.55); transition: transform 0.5s ease; }

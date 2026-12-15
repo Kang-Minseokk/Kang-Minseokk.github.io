@@ -19,6 +19,10 @@ thumbnail: ''        # 선택: '/images/posts/x.jpg' (public/ 아래). 없으면
 title_en: ''         # 선택: 영어 모드 제목
 description_en: ''   # 선택
 draft: false         # true면 배포에서 제외
+tone: sky            # 선택: 색 분위기 sky|sage|sand|plum|coral|teal (없으면 사이트 강조색)
+cover: waves         # 선택: 표지·카드 도형 circles|waves|grid|dots
+divider: dots        # 선택: 구분선 line|dots|wave
+size: large          # 선택: 본문 글자 크기 normal|large
 ```
 본문은 한국어. 수식은 `$...$`, `$$...$$`(KaTeX), 코드 블록은 Shiki.
 
@@ -48,3 +52,4 @@ draft: false         # true면 배포에서 제외
 - 흐름: 순수 텍스트 작성(`[이미지: 파일 | 설명]` `[구분선]` `[소제목: ]` 표시) → Claude가 **디자인 지시서만** 반환(`submit_design` 도구) → 미리보기·자연어 수정 요청 반복 → 게시(GitHub Contents API로 `src/content/posts/`·`public/images/posts/`에 커밋).
 - 핵심 원칙: AI는 본문 문장을 쓰지 않는다. 지시서는 문단 번호로만 가리키고, `verifyPreserved`가 서식을 걷은 글자가 원문과 같은지 검사한다. 글자가 바뀌는 길은 사용자가 하나씩 수락한 오탈자 제안뿐.
 - 로직은 `src/lib/writer.ts`(순수, Node에서 검사 가능), 화면은 `src/pages/write/index.astro`. 키(Claude API, GitHub fine-grained 토큰: 이 저장소 Contents 읽기/쓰기만)는 브라우저 localStorage에만 저장. 사이트맵에서 제외, noindex.
+- 글의 시각 디자인은 `src/lib/look.ts`의 정해진 선택지로만 다룬다(AI가 임의 CSS를 만들지 않음). 색 값은 `global.css`의 `.post[data-tone=…]`. 스키마를 바꿨으니 dev 서버 재시작 필요. 게시 후 대기 화면(오리)은 `/write/`에서 배포 반영을 기다렸다가 홈으로 이동한다.

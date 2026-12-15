@@ -3,6 +3,8 @@
 // 원칙: AI는 "본문 문장"을 쓰지 않는다. 디자인(소제목·강조·인용·구분선)과 메타(한 줄 정리·태그·주소)만 제안한다.
 // 본문 글자가 바뀔 수 있는 유일한 길은 오탈자 제안이고, 사용자가 하나씩 수락한 것만 반영된다.
 
+import { TONES, COVERS, DIVIDERS, SIZES, sanitizeLook, type Look } from './look';
+
 export const CATEGORY_KEYS = ['research', 'study', 'thought', 'hobby'] as const;
 export type CategoryKey = (typeof CATEGORY_KEYS)[number];
 
@@ -41,6 +43,7 @@ export interface Design {
   dividers: number[];
   emphasis: { i: number; phrase: string }[];
   spelling: { i: number; before: string; after: string; reason: string }[];
+  look: Look; // 색 분위기·표지 도형·구분선·글자 크기 (정해진 선택지만)
   summary: string;
   questions: string[];
 }
@@ -50,7 +53,7 @@ export const DESIGN_TOOL = {
   description: '글의 디자인 지시서를 제출한다. 본문 문장은 절대 쓰지 않는다.',
   input_schema: {
     type: 'object',
-    required: ['genre', 'category', 'description', 'tags', 'slug', 'headings', 'quotes', 'dividers', 'emphasis', 'spelling', 'summary', 'questions'],
+    required: ['genre', 'category', 'description', 'tags', 'slug', 'headings', 'quotes', 'dividers', 'emphasis', 'spelling', 'look', 'summary', 'questions'],
     properties: {
       genre: { type: 'string', enum: ['diary', 'argument', 'study', 'research', 'other'] },
       category: { type: 'string', enum: [...CATEGORY_KEYS] },
@@ -62,6 +65,16 @@ export const DESIGN_TOOL = {
       dividers: { type: 'array', items: { type: 'integer' } },
       emphasis: { type: 'array', items: { type: 'object', required: ['i', 'phrase'], properties: { i: { type: 'integer' }, phrase: { type: 'string' } } } },
       spelling: { type: 'array', items: { type: 'object', required: ['i', 'before', 'after', 'reason'], properties: { i: { type: 'integer' }, before: { type: 'string' }, after: { type: 'string' }, reason: { type: 'string' } } } },
+      look: {
+        type: 'object',
+        required: ['tone', 'cover', 'divider', 'size'],
+        properties: {
+          tone: { type: 'string', enum: [...TONES] },
+          cover: { type: 'string', enum: [...COVERS] },
+          divider: { type: 'string', enum: [...DIVIDERS] },
+          size: { type: 'string', enum: [...SIZES] },
+        },
+      },
       summary: { type: 'string' },
       questions: { type: 'array', items: { type: 'string' } },
     },
@@ -85,6 +98,13 @@ export const SYSTEM_PROMPT = `너는 한국어 개인 블로그의 "편집 디�
 - 강조 phrase는 해당 문단에 그대로 있는 12~40자 안팎의 구절이다. 문단 전체를 강조하지 않는다.
 - 소제목은 20자 이내의 명사형 구절. 글쓴이가 이미 [소제목]을 둔 곳에는 더하지 않는다.
 - quotes는 글쓴이가 다른 사람의 말이나 글을 인용한 문단일 때만.
+
+시각 디자인(look). 정해진 선택지에서만 고른다. 글의 분위기를 읽고, 사이트의 절제된 톤을 해치지 않는 조합을 고른다.
+- tone(색 분위기): sky(차분·사색), sage(편안·성장), sand(따뜻·일상), plum(감성·상상), coral(활기·유머), teal(산뜻·정리).
+- cover(표지 도형): circles(부드러움·일상), waves(흐름·감성), grid(논리·공부·연구), dots(가볍고 경쾌함).
+- divider(구분선): line(단정), dots(가벼움), wave(부드러움). size: 짧고 감상적인 글은 large, 길거나 정보가 많은 글은 normal.
+- 모든 글에 tone과 cover를 고른다. 같은 글에서 색과 도형은 한 가지 분위기로 맞추고, 과하게 화려한 조합은 피한다.
+- 디자인을 많이 입히는 대신 본문 강조·소제목은 위의 글 성격별 강도를 지킨다.
 
 메타
 - category: research(연구·전공), study(공부·배운 것의 정리), thought(가치관·생각), hobby(취미) 중 하나.
@@ -128,6 +148,7 @@ export function sanitizeDesign(raw: any, items: Item[]): Design {
       .filter((s: any) => { const k = s.i + '|' + s.before; if (seenSpell.has(k)) return false; seenSpell.add(k); return true; })
       .map((s: any) => ({ i: s.i, before: s.before, after: s.after, reason: str(s.reason) }))
       .slice(0, 10),
+    look: sanitizeLook(raw?.look),
     summary: str(raw?.summary),
     questions: arr(raw?.questions).map(str).filter(Boolean).slice(0, 3),
   };
@@ -247,6 +268,7 @@ export interface Meta {
   category: CategoryKey;
   tags: string[];
   thumbnail?: string;
+  look?: Look;
   draft: boolean;
 }
 
@@ -254,6 +276,7 @@ export function frontMatter(m: Meta): string {
   const q = (s: string) => JSON.stringify(s);
   const lines = [`title: ${q(m.title)}`, `description: ${q(m.description)}`, `pubDate: ${m.pubDate}`, `category: ${m.category}`, `tags: [${m.tags.map(q).join(', ')}]`];
   if (m.thumbnail) lines.push(`thumbnail: ${q(m.thumbnail)}`);
+  for (const k of ['tone', 'cover', 'divider', 'size'] as const) if (m.look?.[k]) lines.push(`${k}: ${m.look[k]}`);
   lines.push(`draft: ${m.draft}`);
   return `---\n${lines.join('\n')}\n---\n\n`;
 }

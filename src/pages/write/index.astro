@@ -1,6 +1,8 @@
 ---
 import Base from '../../layouts/Base.astro';
 import { CATEGORIES, CATEGORY_KEYS } from '../../categories';
+import DuckSwim from '../../components/DuckSwim.astro';
+import { TONES, COVERS, DIVIDERS, SIZES, LABELS } from '../../lib/look';
 const cats = CATEGORY_KEYS.map((k) => ({ key: k, label: CATEGORIES[k].label.ko }));
 ---
 <Base title="Write" description="Write" noindex>
@@ -46,58 +48,90 @@ const cats = CATEGORY_KEYS.map((k) => ({ key: k, label: CATEGORIES[k].label.ko }
       <p class="hint">표시: <code>[이미지: 파일 | 설명]</code> <code>[구분선]</code> <code>[소제목: 제목]</code> · 임시저장은 이 브라우저에 자동으로 됩니다.</p>
     </section>
 
-    <!-- 2단계: 검토 -->
+    <!-- 2단계: 검토. 가운데는 실제 글과 같은 모양, 수정·게시는 오른쪽 패널로 띄운다 -->
     <section id="stage-review" hidden>
-      <div class="review">
-        <article class="preview">
-          <p class="pv-tag">미리보기 · 수식은 게시 후 표시돼요</p>
-          <h1 class="pv-title" id="pv-title"></h1>
-          <div class="prose" id="pv-body"></div>
-        </article>
+      <p class="pv-tag">미리보기 · 실제 글과 같은 모양이에요 (수식은 게시 후 표시돼요)</p>
+      <article class="post" id="pv">
+        <div class="cover" id="pv-cover" hidden></div>
+        <header>
+          <h1 id="pv-title"></h1>
+          <div class="meta"><time id="pv-date"></time></div>
+          <div class="tags"><span class="pv-cat" id="pv-cat"></span><span id="pv-tags"></span></div>
+        </header>
+        <div class="prose" id="pv-body"></div>
+      </article>
 
-        <aside class="side">
-          <div class="card">
-            <h3>AI의 설명</h3>
-            <p id="ai-summary"></p>
-            <ul id="ai-questions"></ul>
-          </div>
+      <button type="button" class="panel-toggle" id="panel-toggle">AI 설명 · 수정 · 게시<i class="dot" aria-hidden="true"></i></button>
+      <aside class="panel" id="panel" aria-label="수정과 게시">
+        <div class="panel-head"><strong>수정 · 게시</strong><button type="button" class="ghost" id="panel-close" aria-label="패널 닫기">닫기</button></div>
 
-          <div class="card" id="spell-card">
-            <h3>오탈자 제안 <small>수락한 것만 반영돼요</small></h3>
-            <ul id="spell-list" class="spell"></ul>
-          </div>
+        <div class="card">
+          <h3>AI의 설명</h3>
+          <p id="ai-summary"></p>
+          <ul id="ai-questions"></ul>
+        </div>
 
-          <div class="card">
-            <h3>수정 요청</h3>
-            <div class="chat" id="chat"></div>
-            <form id="fb-form">
-              <textarea id="fb" rows="3" placeholder="예) 소제목은 빼 주세요 / 2번째 문단의 강조는 없애 주세요"></textarea>
-              <button type="submit" class="primary" id="fb-send">반영하기</button>
-            </form>
-          </div>
+        <div class="card" id="spell-card">
+          <h3>오탈자 제안 <small>수락한 것만 반영돼요</small></h3>
+          <ul id="spell-list" class="spell"></ul>
+        </div>
 
-          <div class="card meta">
-            <h3>게시 정보</h3>
-            <label>한 줄 정리 <input id="m-desc" type="text" /></label>
-            <label>분류
-              <select id="m-cat">
-                {cats.map((c) => <option value={c.key}>{c.label}</option>)}
-              </select>
+        <div class="card">
+          <h3>수정 요청</h3>
+          <div class="chat" id="chat"></div>
+          <form id="fb-form">
+            <textarea id="fb" rows="3" placeholder="예) 소제목은 빼 주세요 / 색을 더 차분하게 바꿔 주세요"></textarea>
+            <button type="submit" class="primary" id="fb-send">반영하기</button>
+          </form>
+        </div>
+
+        <div class="card meta">
+          <h3>디자인 <small>바꾸면 바로 미리보기에 반영돼요</small></h3>
+          <div class="two">
+            <label>색 분위기
+              <select id="l-tone"><option value="">기본</option>{TONES.map((k) => <option value={k}>{LABELS.tone[k]}</option>)}</select>
             </label>
-            <label>태그 (쉼표로 구분) <input id="m-tags" type="text" /></label>
-            <label>주소 <input id="m-slug" type="text" spellcheck="false" /></label>
-            <label class="chk"><input id="m-thumb" type="checkbox" /> 첫 이미지를 썸네일로</label>
-            <label class="chk"><input id="m-draft" type="checkbox" /> 초안으로 올리기 (사이트에는 보이지 않아요)</label>
+            <label>표지 도형
+              <select id="l-cover"><option value="">없음</option>{COVERS.map((k) => <option value={k}>{LABELS.cover[k]}</option>)}</select>
+            </label>
+            <label>구분선
+              <select id="l-divider">{DIVIDERS.map((k) => <option value={k}>{LABELS.divider[k]}</option>)}</select>
+            </label>
+            <label>글자 크기
+              <select id="l-size">{SIZES.map((k) => <option value={k}>{LABELS.size[k]}</option>)}</select>
+            </label>
           </div>
+        </div>
 
-          <div class="row">
-            <button type="button" class="ghost" id="back">글로 돌아가기</button>
-            <button type="button" class="primary" id="publish">게시</button>
-          </div>
-          <p class="msg" id="review-msg"></p>
-        </aside>
-      </div>
+        <div class="card meta">
+          <h3>게시 정보</h3>
+          <label>한 줄 정리 <input id="m-desc" type="text" /></label>
+          <label>분류
+            <select id="m-cat">
+              {cats.map((c) => <option value={c.key}>{c.label}</option>)}
+            </select>
+          </label>
+          <label>태그 (쉼표로 구분) <input id="m-tags" type="text" /></label>
+          <label>주소 <input id="m-slug" type="text" spellcheck="false" /></label>
+          <label class="chk"><input id="m-thumb" type="checkbox" /> 첫 이미지를 썸네일로</label>
+          <label class="chk"><input id="m-draft" type="checkbox" /> 초안으로 올리기 (사이트에는 보이지 않아요)</label>
+        </div>
+
+        <div class="row">
+          <button type="button" class="ghost" id="back">글로 돌아가기</button>
+          <button type="button" class="primary" id="publish">게시</button>
+        </div>
+        <p class="msg" id="review-msg"></p>
+      </aside>
     </section>
+
+    <!-- 게시 대기 화면 -->
+    <div class="publishing" id="publishing" hidden>
+      <div class="duck-box"><DuckSwim /></div>
+      <p class="p-title">글 게시 중입니다<span class="dots" aria-hidden="true"></span></p>
+      <p class="p-sub" id="p-sub">저장소에 올리는 중이에요.</p>
+      <a class="ghost" id="p-go" href="/" hidden>홈으로 가기</a>
+    </div>
   </main>
 </Base>
 
@@ -131,14 +165,23 @@ const cats = CATEGORY_KEYS.map((k) => ({ key: k, label: CATEGORIES[k].label.ko }
   #body { width: 100%; min-height: 55vh; resize: vertical; font: inherit; font-size: 1.05rem; line-height: 1.9; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 1.1rem 1.2rem; outline: none; }
   #body:focus, .title:focus { border-color: var(--accent); }
 
-  .review { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: 1.5rem; align-items: start; }
-  .preview { border: 1px solid var(--border); border-radius: 12px; padding: 1.4rem 1.6rem; min-width: 0; }
-  .pv-tag { color: var(--text-muted); font-size: 0.8rem; margin: 0 0 0.6rem; }
-  .pv-title { font-size: 1.9rem; margin: 0 0 1rem; }
-  .preview :global(.miss) { color: #c2410c; background: var(--bg-subtle); padding: 0.6rem 0.8rem; border-radius: 8px; }
-  .side { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow-y: auto; }
-  .side ul { margin: 0.4rem 0 0; padding-left: 1.1rem; font-size: 0.9rem; }
-  .side p { font-size: 0.92rem; margin: 0; }
+  .pv-tag { color: var(--text-muted); font-size: 0.82rem; margin: 0 0 1.1rem; }
+  .pv-cat { font-size: 0.85rem; color: var(--text-muted); border: 1px solid var(--border); border-radius: 999px; padding: 0.05rem 0.7rem; }
+  .pv-cat:empty { display: none; }
+  #pv-tags { display: inline-flex; gap: 0.6rem; flex-wrap: wrap; }
+  #pv-tags :global(span) { color: var(--pa); }
+  #pv :global(.miss) { color: #c2410c; background: var(--bg-subtle); padding: 0.6rem 0.8rem; border-radius: 8px; }
+
+  .panel-toggle { position: fixed; right: 1rem; top: calc(var(--header-h) + 0.8rem); z-index: 30; font: inherit; font-size: 0.88rem; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 999px; padding: 0.45rem 0.9rem; box-shadow: 0 6px 20px -10px rgba(0, 0, 0, 0.4); cursor: pointer; }
+  .panel-toggle .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #ef4444; margin-left: 0.45rem; vertical-align: middle; }
+  .panel-toggle.seen .dot { display: none; }
+  .panel { position: fixed; right: 1rem; top: calc(var(--header-h) + 0.8rem); bottom: 1rem; width: 21rem; z-index: 40; overflow-y: auto; background: var(--bg); border: 1px solid var(--border); border-radius: 14px; padding: 0.9rem; box-shadow: 0 18px 50px -18px rgba(0, 0, 0, 0.5); transition: transform 0.25s ease, opacity 0.25s ease; }
+  .panel:not(.open) { transform: translateX(calc(100% + 2rem)); opacity: 0; pointer-events: none; }
+  .panel-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.7rem; }
+  .panel .card { margin-bottom: 0.8rem; }
+  .panel ul { margin: 0.4rem 0 0; padding-left: 1.1rem; font-size: 0.9rem; }
+  .panel p { font-size: 0.92rem; margin: 0; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 0.7rem; }
   .spell { list-style: none; padding: 0 !important; }
   .spell :global(li) { display: flex; gap: 0.5rem; align-items: flex-start; margin: 0.45rem 0; }
   .spell :global(s) { color: var(--text-muted); }
@@ -149,9 +192,20 @@ const cats = CATEGORY_KEYS.map((k) => ({ key: k, label: CATEGORIES[k].label.ko }
   #fb { width: 100%; font: inherit; font-size: 0.92rem; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 0.5rem 0.6rem; margin-bottom: 0.5rem; resize: vertical; }
   .meta label { margin: 0.45rem 0; }
 
+  .publishing { position: fixed; inset: 0; z-index: 100; background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.4rem; padding: 1.5rem; text-align: center; }
+  .publishing[hidden] { display: none; }
+  .duck-box { width: min(24rem, 86vw); }
+  .duck-box :global(svg) { width: 100%; height: auto; display: block; }
+  .p-title { font-size: 1.35rem; font-weight: 700; margin: 0.6rem 0 0; }
+  .p-sub { color: var(--text-muted); font-size: 0.95rem; margin: 0; }
+  .dots::after { content: ''; animation: dots 1.4s steps(4, end) infinite; }
+  @keyframes dots { 0% { content: ''; } 25% { content: '.'; } 50% { content: '..'; } 75% { content: '...'; } }
+  @media (prefers-reduced-motion: reduce) { .dots::after { animation: none; content: '...'; } .panel { transition: none; } }
+
   @media (max-width: 52rem) {
-    .review { grid-template-columns: 1fr; }
-    .side { position: static; max-height: none; }
+    .panel { left: 0.6rem; right: 0.6rem; width: auto; top: auto; bottom: 0.6rem; max-height: 70vh; }
+    .panel:not(.open) { transform: translateY(calc(100% + 2rem)); }
+    .two { grid-template-columns: 1fr 1fr; }
   }
 </style>
 
@@ -161,6 +215,9 @@ const cats = CATEGORY_KEYS.map((k) => ({ key: k, label: CATEGORIES[k].label.ko }
     pathExists, putFile, utf8ToBase64, safeFileName, slugify, WriterError, correctedTexts,
     type Design, type Item, type Block,
   } from '../../lib/writer';
+  import { coverSvg, type Look } from '../../lib/look';
+  import { CATEGORIES } from '../../categories';
+  const CAT_LABEL: Record<string, string> = Object.fromEntries(Object.entries(CATEGORIES).map(([k, v]) => [k, v.label.ko]));
 
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -284,26 +341,42 @@ const cats = CATEGORY_KEYS.map((k) => ({ key: k, label: CATEGORIES[k].label.ko }
       const p = document.createElement('p'); p.textContent = t; $('chat').appendChild(p);
       $<HTMLTextAreaElement>('fb').value = '';
       const keep = readMeta();
-      if (await runDesign(design, 'review-msg', $('fb-send') as HTMLButtonElement)) { fillMeta(keep); showReview(); }
+      const prevLook = { ...design.look };
+      if (await runDesign(design, 'review-msg', $('fb-send') as HTMLButtonElement)) { fillMeta(keep, prevLook); showReview(); }
     });
 
     $('back').onclick = () => { $('stage-review').hidden = true; $('stage-write').hidden = false; window.scrollTo(0, 0); };
 
-    // ── 게시 정보 입력칸 ↔ 지시서
+    // ── 게시 정보·디자인 입력칸 ↔ 지시서
     const mDesc = $<HTMLInputElement>('m-desc'), mCat = $<HTMLSelectElement>('m-cat'), mTags = $<HTMLInputElement>('m-tags'), mSlug = $<HTMLInputElement>('m-slug');
-    function fillMeta(keep?: ReturnType<typeof readMeta>) {
+    const LOOK_KEYS = ['tone', 'cover', 'divider', 'size'] as const;
+    const lSel = (k: (typeof LOOK_KEYS)[number]) => $<HTMLSelectElement>('l-' + k);
+    function fillMeta(keep?: ReturnType<typeof readMeta>, prevLook?: Design['look']) {
       const d = design!;
-      // 수정 요청 중에 사용자가 직접 손본 값은 그대로 둔다.
+      // 수정 요청 중에 사용자가 직접 손본 값은 그대로 둔다. 디자인은 AI가 이번에 바꾼 항목만 새 값으로 갈아끼운다.
       mDesc.value = keep?.desc || d.description;
       mCat.value = keep?.cat || d.category;
       mTags.value = keep ? keep.tags.join(', ') : d.tags.join(', ');
       mSlug.value = keep?.slug || d.slug;
+      for (const k of LOOK_KEYS) {
+        const aiChanged = !prevLook || prevLook[k] !== d.look[k];
+        lSel(k).value = !keep || aiChanged ? (d.look[k] ?? '') : keep.look[k] ?? '';
+      }
     }
     function readMeta() {
-      return { desc: mDesc.value.trim(), cat: mCat.value, tags: mTags.value.split(',').map((t) => t.trim()).filter(Boolean), slug: slugify(mSlug.value) };
+      const look: Record<string, string | undefined> = {};
+      for (const k of LOOK_KEYS) look[k] = lSel(k).value || undefined;
+      return { desc: mDesc.value.trim(), cat: mCat.value, tags: mTags.value.split(',').map((t) => t.trim()).filter(Boolean), slug: slugify(mSlug.value), look: look as Look };
     }
 
-    // ── 검토 화면
+    // ── 검토 화면 (패널은 오른쪽에 띄우고, 가운데는 실제 글 모양)
+    const panel = $('panel'), toggle = $('panel-toggle');
+    const setPanel = (open: boolean) => { panel.classList.toggle('open', open); toggle.hidden = open; };
+    toggle.onclick = () => { toggle.classList.add('seen'); setPanel(true); };
+    $('panel-close').onclick = () => setPanel(false);
+    for (const k of LOOK_KEYS) lSel(k).addEventListener('change', render);
+    for (const el of [mDesc, mCat, mTags]) el.addEventListener('input', render);
+
     let blocks: Block[] = [];
     function showReview() {
       const d = design!;
@@ -324,6 +397,9 @@ const cats = CATEGORY_KEYS.map((k) => ({ key: k, label: CATEGORIES[k].label.ko }
         li.append(cb, box); sp.appendChild(li);
       });
       render();
+      // 넓은 화면에서는 바로 펼쳐 두고, 좁은 화면에서는 버튼으로 연다.
+      toggle.classList.remove('seen');
+      setPanel(window.innerWidth >= 1300);
       window.scrollTo(0, 0);
     }
 
@@ -340,12 +416,64 @@ const cats = CATEGORY_KEYS.map((k) => ({ key: k, label: CATEGORIES[k].label.ko }
     }
 
     function render() {
+      const m = readMeta();
       blocks = assemble(items, design!, accepted);
+      const pv = $('pv');
+      const setAttr = (n: string, v?: string) => (v ? pv.setAttribute(n, v) : pv.removeAttribute(n));
+      setAttr('data-tone', m.look.tone); setAttr('data-divider', m.look.divider); setAttr('data-size', m.look.size);
+      const cv = $('pv-cover');
+      cv.hidden = !m.look.cover;
+      cv.innerHTML = m.look.cover ? coverSvg(m.look.cover) : '';
       $('pv-title').textContent = title.value.trim();
+      const d = new Date();
+      $('pv-date').textContent = `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`;
+      $('pv-cat').textContent = CAT_LABEL[m.cat] ?? '';
+      $('pv-tags').innerHTML = m.tags.map((t) => `<span>#${t.replace(/[<>&]/g, '')}</span>`).join('');
       $('pv-body').innerHTML = toHtml(blocks, (f) => images.get(f)?.dataUrl ?? null);
     }
 
-    // ── 게시
+    // ── 게시 + 대기 화면
+    const SITE = 'https://kang-minseokk.github.io';
+    const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    async function publishFlow(gh: string, m: ReturnType<typeof readMeta>) {
+      const files = imageFiles();
+      const postPath = `src/content/posts/${m.slug}.md`;
+      const draft = $<HTMLInputElement>('m-draft').checked;
+      const over = $('publishing'), sub = $('p-sub');
+      over.hidden = false; sub.textContent = '저장소에 올리는 중이에요.';
+      try {
+        if (await pathExists(gh, postPath)) throw new WriterError('exists', '같은 주소의 글이 이미 있어요. 주소를 바꿔 주세요.');
+        const dir = `images/posts/${m.slug}`;
+        for (const f of files) await putFile(gh, `public/${dir}/${f.name}`, images.get(f.file)!.base64, `Add image for post: ${m.slug}`);
+        const urlOf = (file: string) => `/${dir}/${files.find((x) => x.file === file)?.name ?? ''}`;
+        const thumb = $<HTMLInputElement>('m-thumb').checked && files[0] ? urlOf(files[0].file) : undefined;
+        const d = new Date(); const pad = (n: number) => String(n).padStart(2, '0');
+        const md = frontMatter({
+          title: title.value.trim(), description: m.desc, pubDate: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
+          category: m.cat as any, tags: m.tags, thumbnail: thumb, look: m.look, draft,
+        }) + toMarkdown(blocks, urlOf);
+        await putFile(gh, postPath, utf8ToBase64(md), `${draft ? 'Add draft' : 'Publish post'}: ${title.value.trim()}`);
+      } catch (e) { over.hidden = true; throw e; }
+      localStorage.removeItem(K_TITLE); localStorage.removeItem(K_BODY);
+
+      const onProd = location.hostname === new URL(SITE).hostname;
+      const home = onProd ? '/' : SITE + '/';
+      $<HTMLAnchorElement>('p-go').href = home;
+      if (draft) { sub.textContent = '초안으로 저장했어요. 곧 홈으로 이동해요.'; await wait(1600); location.href = onProd ? '/' : '/'; return; }
+      // 사이트가 새로 빌드되어 글 주소가 열릴 때까지 기다렸다가 홈으로 보낸다(보통 20~40초).
+      const t0 = Date.now();
+      while (Date.now() - t0 < 150_000) {
+        sub.textContent = `사이트에 반영하는 중이에요. (${Math.round((Date.now() - t0) / 1000)}초)`;
+        try {
+          const r = await fetch(`${SITE}/posts/${m.slug}/?t=${Date.now()}`, { cache: 'no-store' });
+          if (r.ok) { sub.textContent = '완료! 홈으로 이동해요.'; await wait(700); location.href = home; return; }
+        } catch { /* 아직 안 열림 */ }
+        await wait(3000);
+      }
+      sub.textContent = '생각보다 오래 걸려요. 글은 올라갔으니 잠시 뒤 홈에서 확인해 주세요.';
+      $('p-go').hidden = false;
+    }
+
     $('publish').onclick = async () => {
       const gh = localStorage.getItem(K_GH);
       const btn = $('publish') as HTMLButtonElement;
@@ -354,30 +482,10 @@ const cats = CATEGORY_KEYS.map((k) => ({ key: k, label: CATEGORIES[k].label.ko }
       if (!m.slug) { say('review-msg', '주소를 입력해 주세요.', true); return; }
       if (!m.desc) { say('review-msg', '한 줄 정리를 입력해 주세요.', true); return; }
       if (!verifyPreserved(items, design!, accepted, blocks)) { say('review-msg', '본문이 원문과 달라져서 게시를 멈췄어요. 다시 다듬어 주세요.', true); return; }
-      const files = imageFiles();
-      const missing = files.filter((f) => !images.has(f.file));
+      const missing = imageFiles().filter((f) => !images.has(f.file));
       if (missing.length) { say('review-msg', `이미지 파일이 없어요: ${missing.map((x) => x.file || '(이름 없음)').join(', ')}. 글로 돌아가 이미지를 다시 넣어 주세요.`, true); return; }
-
-      const postPath = `src/content/posts/${m.slug}.md`;
-      btn.disabled = true; say('review-msg', '게시 중이에요…');
-      try {
-        if (await pathExists(gh, postPath)) throw new WriterError('exists', '같은 주소의 글이 이미 있어요. 주소를 바꿔 주세요.');
-        const dir = `images/posts/${m.slug}`;
-        for (const f of files) await putFile(gh, `public/${dir}/${f.name}`, images.get(f.file)!.base64, `Add image for post: ${m.slug}`);
-        const urlOf = (file: string) => `/${dir}/${files.find((x) => x.file === file)?.name ?? ''}`;
-        const thumb = $<HTMLInputElement>('m-thumb').checked && files[0] ? urlOf(files[0].file) : undefined;
-        const draft = $<HTMLInputElement>('m-draft').checked;
-        const d = new Date(); const pad = (n: number) => String(n).padStart(2, '0');
-        const md = frontMatter({
-          title: title.value.trim(), description: m.desc, pubDate: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
-          category: m.cat as any, tags: m.tags, thumbnail: thumb, draft,
-        }) + toMarkdown(blocks, urlOf);
-        await putFile(gh, postPath, utf8ToBase64(md), `${draft ? 'Add draft' : 'Publish post'}: ${title.value.trim()}`);
-        localStorage.removeItem(K_TITLE); localStorage.removeItem(K_BODY);
-        const link = draft ? '' : ` 약 20초 뒤 /posts/${m.slug}/ 에서 볼 수 있어요.`;
-        say('review-msg', `올렸어요.${link}`);
-      } catch (e) { fail('review-msg', e); btn.disabled = false; return; }
-      btn.disabled = true;
+      btn.disabled = true; say('review-msg', '');
+      try { await publishFlow(gh, m); } catch (e) { fail('review-msg', e); btn.disabled = false; }
     };
   }
 </script>
