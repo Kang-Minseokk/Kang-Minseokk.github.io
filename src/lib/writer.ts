@@ -111,7 +111,7 @@ export const SYSTEM_PROMPT = `너는 한국어 개인 블로그의 "편집 디�
 - category: research(연구·전공), study(공부·배운 것의 정리), thought(가치관·생각), hobby(취미) 중 하나.
 - description: 홈 카드에 쓰일 한 줄 정리. 60자 이내 평서문, 글의 내용에서만 뽑는다.
 - tags: 검색에 걸릴 한국어 키워드 3~6개. 글에 없는 주제를 지어내지 않는다.
-- slug: 영문 소문자와 하이픈으로 된 3~6단어의 설명형 주소.
+- slug: 주소(URL)로 쓸 짧은 영문 키워드. 영문 소문자와 하이픈만, 1~3단어에 25자 이내. 문장이 아니라 주제를 가리키는 단어로 만든다(예: morning-mission, lowering-threshold, cat-monday).
 
 summary는 어떤 디자인을 왜 적용했는지 2~3문장으로 쉽게 쓴다. questions에는 글쓴이가 판단해야 할 것만 1~3개 자연스러운 해요체로 묻는다(예: 소제목을 넣을지, 이 구절을 강조할지).
 수정 요청(feedback)이 있으면 직전 지시서를 바탕으로 요청받은 부분만 바꾸고 나머지는 유지한다. 반드시 submit_design 도구를 호출해서만 답하고, 다른 말은 덧붙이지 않는다.`;
@@ -156,7 +156,7 @@ export function sanitizeDesign(raw: any, items: Item[]): Design {
 }
 
 export function slugify(s: string): string {
-  return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
+  return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30).replace(/-+$/, '');
 }
 
 // ───────── 3. 조립 ─────────
