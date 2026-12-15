@@ -356,6 +356,7 @@ import Bi from '../../components/Bi.astro';
             <button type="button" data-range="30" class="${s.range === 30 ? 'on' : ''}">${bi('30일', '30d')}</button>
           </div>
           ${s.source === 'live' ? `<button type="button" class="lock" id="disconnect">${bi('연결 해제', 'Disconnect')}</button>` : ''}
+          <a class="lock" href="/write/">${bi('글쓰기', 'Write')}</a>
           <button type="button" class="lock" id="lock">${bi('잠그기', 'Lock')}</button>
         </div>
       </div>
@@ -504,7 +505,7 @@ import Bi from '../../components/Bi.astro';
   .dash :global(.seg-btn) { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; padding: 2px; background: var(--bg-subtle); }
   .dash :global(.seg-btn button) { font: inherit; font-size: 0.85rem; border: 0; background: none; color: var(--text-muted); padding: 0.25rem 0.8rem; border-radius: 999px; cursor: pointer; }
   .dash :global(.seg-btn button.on) { background: var(--bg); color: var(--text); font-weight: 700; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15); }
-  .dash :global(.lock) { font: inherit; font-size: 0.85rem; padding: 0.3rem 0.8rem; border-radius: 999px; border: 1px solid var(--border); background: none; color: var(--text-muted); cursor: pointer; }
+  .dash :global(.lock) { text-decoration: none; font: inherit; font-size: 0.85rem; padding: 0.3rem 0.8rem; border-radius: 999px; border: 1px solid var(--border); background: none; color: var(--text-muted); cursor: pointer; }
   .dash :global(.lock:hover) { color: var(--accent); border-color: var(--accent); }
 
   .dash :global(.kpis) { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.9rem; margin: 1.3rem 0 0.9rem; }

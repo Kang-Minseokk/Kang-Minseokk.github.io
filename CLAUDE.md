@@ -42,3 +42,9 @@ draft: false         # true면 배포에서 제외
 ## 작업 규칙
 - 사용자가 요청하기 전에는 `git push` 하지 않는다. 커밋 이메일은 이 저장소에 로컬로 GitHub noreply 주소가 설정돼 있다(개인 이메일 노출 금지). 커밋 메시지 끝에 `Co-Authored-By` 줄을 붙인다.
 - 시각 효과나 이름처럼 취향이 갈리는 것은 후보를 보여 주고 사용자가 고르게 한다. 절제된 톤을 유지한다(과한 효과, 자기 과시 표현, 큰 제목의 한자 금지).
+
+## 글쓰기 파이프라인 (`/write/`, 비공개)
+- 진입: `/private/`을 비밀번호로 연 뒤 "글쓰기" 버튼(`sessionStorage pv-open`이 없으면 `/private/`로 돌려보냄). 진짜 자물쇠는 비밀번호가 아니라 GitHub 토큰.
+- 흐름: 순수 텍스트 작성(`[이미지: 파일 | 설명]` `[구분선]` `[소제목: ]` 표시) → Claude가 **디자인 지시서만** 반환(`submit_design` 도구) → 미리보기·자연어 수정 요청 반복 → 게시(GitHub Contents API로 `src/content/posts/`·`public/images/posts/`에 커밋).
+- 핵심 원칙: AI는 본문 문장을 쓰지 않는다. 지시서는 문단 번호로만 가리키고, `verifyPreserved`가 서식을 걷은 글자가 원문과 같은지 검사한다. 글자가 바뀌는 길은 사용자가 하나씩 수락한 오탈자 제안뿐.
+- 로직은 `src/lib/writer.ts`(순수, Node에서 검사 가능), 화면은 `src/pages/write/index.astro`. 키(Claude API, GitHub fine-grained 토큰: 이 저장소 Contents 읽기/쓰기만)는 브라우저 localStorage에만 저장. 사이트맵에서 제외, noindex.

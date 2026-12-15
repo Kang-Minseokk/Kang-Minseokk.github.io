@@ -6,7 +6,7 @@ import rehypeKatex from 'rehype-katex';
 export default defineConfig({
   site: 'https://kang-minseokk.github.io',
   // 비밀 공간(/private/)은 사이트맵에 넣지 않는다
-  integrations: [sitemap({ filter: (page) => !page.includes('/private') })],
+  integrations: [sitemap({ filter: (page) => !page.includes('/private') && !page.includes('/write') })],
   markdown: {
     remarkPlugins: [remarkMath],
     rehypePlugins: [rehypeKatex],

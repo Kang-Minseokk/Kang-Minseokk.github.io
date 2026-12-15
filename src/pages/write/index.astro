@@ -1,0 +1,383 @@
+---
+import Base from '../../layouts/Base.astro';
+import { CATEGORIES, CATEGORY_KEYS } from '../../categories';
+const cats = CATEGORY_KEYS.map((k) => ({ key: k, label: CATEGORIES[k].label.ko }));
+---
+<Base title="Write" description="Write" noindex>
+  <main class="wr" id="wr" hidden>
+    <header class="top">
+      <h1>글쓰기</h1>
+      <div class="top-r">
+        <button type="button" class="ghost" id="open-keys">연결 설정</button>
+        <a class="ghost" href="/private/">Private</a>
+      </div>
+    </header>
+
+    <!-- 연결 설정: 키는 이 브라우저(localStorage)에만 저장된다 -->
+    <section class="keys" id="keys" hidden>
+      <h2>연결 설정</h2>
+      <p class="hint">두 키는 이 브라우저에만 저장돼요. 저장소에는 들어가지 않고, 각각 Claude(다듬기)와 GitHub(게시)로만 보내집니다.</p>
+      <label>Claude API 키 <input id="k-ai" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…" /></label>
+      <p class="hint">console.anthropic.com → API Keys에서 만들고, Billing에서 월 사용 한도를 낮게 걸어 두세요.</p>
+      <label>GitHub 토큰 <input id="k-gh" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…" /></label>
+      <p class="hint">GitHub → Settings → Developer settings → Fine-grained tokens. Repository access는 <b>이 저장소 하나만</b>, Permissions는 <b>Contents: Read and write</b>만 주세요. 만료일은 짧게.</p>
+      <div class="row">
+        <button type="button" class="primary" id="save-keys">저장</button>
+        <button type="button" class="ghost" id="clear-keys">키 지우기</button>
+        <span class="msg" id="keys-msg"></span>
+      </div>
+    </section>
+
+    <!-- 1단계: 쓰기 -->
+    <section id="stage-write">
+      <input id="title" class="title" type="text" placeholder="제목" autocomplete="off" />
+      <div class="bar">
+        <button type="button" class="ghost" id="ins-img">이미지 넣기</button>
+        <button type="button" class="ghost" id="ins-hr">구분선</button>
+        <button type="button" class="ghost" id="ins-h">소제목</button>
+        <span class="count" id="count"></span>
+        <input type="file" id="file" accept="image/*" hidden />
+      </div>
+      <textarea id="body" spellcheck="false" placeholder="여기에는 글자만 써요. 문단은 빈 줄로 나눕니다.&#10;&#10;이미지나 디자인이 필요한 곳은 위 버튼으로 표시만 남기면, 다듬는 단계에서 알맞게 처리해요."></textarea>
+      <div class="row">
+        <button type="button" class="primary" id="polish">다듬기 요청</button>
+        <span class="msg" id="write-msg"></span>
+      </div>
+      <p class="hint">표시: <code>[이미지: 파일 | 설명]</code> <code>[구분선]</code> <code>[소제목: 제목]</code> · 임시저장은 이 브라우저에 자동으로 됩니다.</p>
+    </section>
+
+    <!-- 2단계: 검토 -->
+    <section id="stage-review" hidden>
+      <div class="review">
+        <article class="preview">
+          <p class="pv-tag">미리보기 · 수식은 게시 후 표시돼요</p>
+          <h1 class="pv-title" id="pv-title"></h1>
+          <div class="prose" id="pv-body"></div>
+        </article>
+
+        <aside class="side">
+          <div class="card">
+            <h3>AI의 설명</h3>
+            <p id="ai-summary"></p>
+            <ul id="ai-questions"></ul>
+          </div>
+
+          <div class="card" id="spell-card">
+            <h3>오탈자 제안 <small>수락한 것만 반영돼요</small></h3>
+            <ul id="spell-list" class="spell"></ul>
+          </div>
+
+          <div class="card">
+            <h3>수정 요청</h3>
+            <div class="chat" id="chat"></div>
+            <form id="fb-form">
+              <textarea id="fb" rows="3" placeholder="예) 소제목은 빼 주세요 / 2번째 문단의 강조는 없애 주세요"></textarea>
+              <button type="submit" class="primary" id="fb-send">반영하기</button>
+            </form>
+          </div>
+
+          <div class="card meta">
+            <h3>게시 정보</h3>
+            <label>한 줄 정리 <input id="m-desc" type="text" /></label>
+            <label>분류
+              <select id="m-cat">
+                {cats.map((c) => <option value={c.key}>{c.label}</option>)}
+              </select>
+            </label>
+            <label>태그 (쉼표로 구분) <input id="m-tags" type="text" /></label>
+            <label>주소 <input id="m-slug" type="text" spellcheck="false" /></label>
+            <label class="chk"><input id="m-thumb" type="checkbox" /> 첫 이미지를 썸네일로</label>
+            <label class="chk"><input id="m-draft" type="checkbox" /> 초안으로 올리기 (사이트에는 보이지 않아요)</label>
+          </div>
+
+          <div class="row">
+            <button type="button" class="ghost" id="back">글로 돌아가기</button>
+            <button type="button" class="primary" id="publish">게시</button>
+          </div>
+          <p class="msg" id="review-msg"></p>
+        </aside>
+      </div>
+    </section>
+  </main>
+</Base>
+
+<style>
+  .wr { max-width: 62rem; margin: 0 auto; padding: 1rem 0 4rem; }
+  .wr[hidden], [hidden] { display: none !important; }
+  .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.2rem; }
+  .top h1 { font-size: 1.4rem; margin: 0; }
+  .top-r { display: flex; gap: 0.5rem; }
+  button, .ghost { font: inherit; cursor: pointer; }
+  .ghost { background: transparent; color: var(--text-muted); border: 1px solid var(--border); border-radius: 8px; padding: 0.35rem 0.8rem; text-decoration: none; font-size: 0.9rem; }
+  .ghost:hover { color: var(--text); border-color: var(--text-muted); }
+  .primary { background: var(--accent); color: #fff; border: 0; border-radius: 8px; padding: 0.5rem 1.2rem; font-weight: 600; }
+  .primary:disabled { opacity: 0.5; cursor: progress; }
+  .row { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; margin-top: 0.8rem; }
+  .msg { color: var(--text-muted); font-size: 0.9rem; }
+  .msg.err { color: #c2410c; }
+  .hint { color: var(--text-muted); font-size: 0.85rem; margin: 0.4rem 0; }
+  code { background: var(--bg-subtle); padding: 0.05rem 0.35rem; border-radius: 4px; font-size: 0.85em; }
+
+  .keys, .card { border: 1px solid var(--border); border-radius: 12px; padding: 1rem 1.1rem; margin-bottom: 1rem; background: var(--bg-subtle); }
+  .keys h2, .card h3 { font-size: 1rem; margin: 0 0 0.6rem; }
+  .card h3 small { font-weight: 400; color: var(--text-muted); margin-left: 0.4rem; font-size: 0.78rem; }
+  label { display: block; font-size: 0.88rem; color: var(--text-muted); margin: 0.6rem 0; }
+  label input[type='text'], label input[type='password'], label select { display: block; width: 100%; margin-top: 0.25rem; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 0.45rem 0.6rem; }
+  label.chk { display: flex; gap: 0.5rem; align-items: center; }
+
+  .title { width: 100%; font: inherit; font-size: 1.7rem; font-weight: 700; color: var(--text); background: transparent; border: 0; border-bottom: 1px solid var(--border); padding: 0.5rem 0; outline: none; }
+  .bar { display: flex; gap: 0.5rem; align-items: center; margin: 0.8rem 0; }
+  .count { margin-left: auto; color: var(--text-muted); font-size: 0.85rem; }
+  #body { width: 100%; min-height: 55vh; resize: vertical; font: inherit; font-size: 1.05rem; line-height: 1.9; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 1.1rem 1.2rem; outline: none; }
+  #body:focus, .title:focus { border-color: var(--accent); }
+
+  .review { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: 1.5rem; align-items: start; }
+  .preview { border: 1px solid var(--border); border-radius: 12px; padding: 1.4rem 1.6rem; min-width: 0; }
+  .pv-tag { color: var(--text-muted); font-size: 0.8rem; margin: 0 0 0.6rem; }
+  .pv-title { font-size: 1.9rem; margin: 0 0 1rem; }
+  .preview :global(.miss) { color: #c2410c; background: var(--bg-subtle); padding: 0.6rem 0.8rem; border-radius: 8px; }
+  .side { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow-y: auto; }
+  .side ul { margin: 0.4rem 0 0; padding-left: 1.1rem; font-size: 0.9rem; }
+  .side p { font-size: 0.92rem; margin: 0; }
+  .spell { list-style: none; padding: 0 !important; }
+  .spell :global(li) { display: flex; gap: 0.5rem; align-items: flex-start; margin: 0.45rem 0; }
+  .spell :global(s) { color: var(--text-muted); }
+  .spell :global(small) { display: block; color: var(--text-muted); }
+  .chat { font-size: 0.88rem; margin-bottom: 0.5rem; }
+  .chat :global(p) { margin: 0.25rem 0; color: var(--text-muted); }
+  .chat :global(p::before) { content: '나 · '; color: var(--text); }
+  #fb { width: 100%; font: inherit; font-size: 0.92rem; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 0.5rem 0.6rem; margin-bottom: 0.5rem; resize: vertical; }
+  .meta label { margin: 0.45rem 0; }
+
+  @media (max-width: 52rem) {
+    .review { grid-template-columns: 1fr; }
+    .side { position: static; max-height: none; }
+  }
+</style>
+
+<script>
+  import {
+    parseDraft, requestDesign, assemble, verifyPreserved, toMarkdown, toHtml, frontMatter,
+    pathExists, putFile, utf8ToBase64, safeFileName, slugify, WriterError, correctedTexts,
+    type Design, type Item, type Block,
+  } from '../../lib/writer';
+
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+
+  // 이 화면은 Private에서 비밀번호를 열었을 때만 보인다(문패일 뿐, 실제 자물쇠는 GitHub 토큰).
+  if (sessionStorage.getItem('pv-open') !== '1') {
+    location.replace('/private/');
+  } else {
+    $('wr').hidden = false;
+    init();
+  }
+
+  function init() {
+    const K_AI = 'wr-ai', K_GH = 'wr-gh', K_TITLE = 'wr-title', K_BODY = 'wr-body';
+    const title = $<HTMLInputElement>('title');
+    const body = $<HTMLTextAreaElement>('body');
+    const images = new Map<string, { dataUrl: string; base64: string; ext: string }>();
+    let items: Item[] = [];
+    let design: Design | null = null;
+    let accepted = new Set<number>();
+    let feedback: string[] = [];
+
+    // ── 연결 설정
+    const keysBox = $('keys');
+    const aiKey = $<HTMLInputElement>('k-ai'), ghKey = $<HTMLInputElement>('k-gh');
+    aiKey.value = localStorage.getItem(K_AI) ?? '';
+    ghKey.value = localStorage.getItem(K_GH) ?? '';
+    if (!aiKey.value || !ghKey.value) keysBox.hidden = false;
+    $('open-keys').onclick = () => { keysBox.hidden = !keysBox.hidden; };
+    $('save-keys').onclick = () => {
+      localStorage.setItem(K_AI, aiKey.value.trim());
+      localStorage.setItem(K_GH, ghKey.value.trim());
+      $('keys-msg').textContent = '저장했어요.';
+      if (aiKey.value && ghKey.value) setTimeout(() => { keysBox.hidden = true; $('keys-msg').textContent = ''; }, 700);
+    };
+    $('clear-keys').onclick = () => {
+      localStorage.removeItem(K_AI); localStorage.removeItem(K_GH);
+      aiKey.value = ghKey.value = '';
+      $('keys-msg').textContent = '지웠어요.';
+    };
+
+    // ── 쓰기 + 임시저장
+    title.value = localStorage.getItem(K_TITLE) ?? '';
+    body.value = localStorage.getItem(K_BODY) ?? '';
+    const count = () => { $('count').textContent = `${body.value.replace(/\s/g, '').length.toLocaleString()}자`; };
+    const save = () => { localStorage.setItem(K_TITLE, title.value); localStorage.setItem(K_BODY, body.value); count(); };
+    title.addEventListener('input', save);
+    body.addEventListener('input', save);
+    count();
+
+    function insertAtCursor(text: string) {
+      const s = body.selectionStart, e = body.selectionEnd, v = body.value;
+      const pre = v.slice(0, s), post = v.slice(e);
+      const lead = pre && !/\n\n$/.test(pre) ? (pre.endsWith('\n') ? '\n' : '\n\n') : '';
+      const tail = post && !/^\n\n/.test(post) ? (post.startsWith('\n') ? '\n' : '\n\n') : '';
+      body.value = pre + lead + text + tail + post;
+      const pos = (pre + lead + text).length;
+      body.focus(); body.setSelectionRange(pos, pos);
+      save();
+    }
+    $('ins-hr').onclick = () => insertAtCursor('[구분선]');
+    $('ins-h').onclick = () => insertAtCursor('[소제목: ]');
+    const fileInput = $<HTMLInputElement>('file');
+    $('ins-img').onclick = () => fileInput.click();
+    fileInput.onchange = async () => {
+      const f = fileInput.files?.[0];
+      fileInput.value = '';
+      if (!f) return;
+      const img = await shrink(f);
+      images.set(f.name, img);
+      insertAtCursor(`[이미지: ${f.name} | ]`);
+      $('write-msg').textContent = '이미지는 이 화면을 닫기 전까지만 기억돼요. 다시 열면 다시 골라 주세요.';
+    };
+
+    // 큰 사진은 줄여서 저장소가 무거워지지 않게 한다(GIF·SVG는 그대로).
+    async function shrink(f: File): Promise<{ dataUrl: string; base64: string; ext: string }> {
+      const ext = (f.name.split('.').pop() ?? 'jpg').toLowerCase();
+      const raw = await new Promise<string>((res) => { const r = new FileReader(); r.onload = () => res(r.result as string); r.readAsDataURL(f); });
+      if (/gif|svg/.test(f.type) || (f.size < 700_000 && ext !== 'heic')) return { dataUrl: raw, base64: raw.split(',')[1], ext };
+      const im = new Image();
+      await new Promise((res, rej) => { im.onload = res; im.onerror = rej; im.src = raw; });
+      const scale = Math.min(1, 1600 / Math.max(im.width, im.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(im.width * scale); c.height = Math.round(im.height * scale);
+      c.getContext('2d')!.drawImage(im, 0, 0, c.width, c.height);
+      const out = c.toDataURL('image/jpeg', 0.86);
+      return { dataUrl: out, base64: out.split(',')[1], ext: 'jpg' };
+    }
+
+    // ── 다듬기
+    const say = (id: string, t: string, err = false) => { const el = $(id); el.textContent = t; el.classList.toggle('err', err); };
+    const fail = (id: string, e: unknown) => {
+      say(id, e instanceof WriterError ? e.message : '알 수 없는 문제가 생겼어요. 잠시 뒤 다시 해 주세요.', true);
+      if (e instanceof WriterError && e.kind === 'auth') keysBox.hidden = false;
+    };
+
+    async function runDesign(prev: Design | null, msgId: string, btn: HTMLButtonElement) {
+      const key = localStorage.getItem(K_AI);
+      if (!key) { keysBox.hidden = false; say(msgId, 'Claude API 키를 먼저 저장해 주세요.', true); return false; }
+      btn.disabled = true; say(msgId, 'AI가 글을 읽고 있어요…');
+      try {
+        design = await requestDesign(key, items, title.value.trim(), prev, feedback);
+        accepted = new Set();
+        say(msgId, '');
+        return true;
+      } catch (e) { fail(msgId, e); return false; }
+      finally { btn.disabled = false; }
+    }
+
+    $('polish').onclick = async () => {
+      items = parseDraft(body.value);
+      if (!title.value.trim() || !items.some((i) => i.type === 'text')) { say('write-msg', '제목과 본문을 먼저 써 주세요.', true); return; }
+      feedback = []; $('chat').innerHTML = '';
+      if (await runDesign(null, 'write-msg', $('polish') as HTMLButtonElement)) { fillMeta(); showReview(); }
+    };
+
+    $('fb-form').addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const t = $<HTMLTextAreaElement>('fb').value.trim();
+      if (!t || !design) return;
+      feedback.push(t);
+      const p = document.createElement('p'); p.textContent = t; $('chat').appendChild(p);
+      $<HTMLTextAreaElement>('fb').value = '';
+      const keep = readMeta();
+      if (await runDesign(design, 'review-msg', $('fb-send') as HTMLButtonElement)) { fillMeta(keep); showReview(); }
+    });
+
+    $('back').onclick = () => { $('stage-review').hidden = true; $('stage-write').hidden = false; window.scrollTo(0, 0); };
+
+    // ── 게시 정보 입력칸 ↔ 지시서
+    const mDesc = $<HTMLInputElement>('m-desc'), mCat = $<HTMLSelectElement>('m-cat'), mTags = $<HTMLInputElement>('m-tags'), mSlug = $<HTMLInputElement>('m-slug');
+    function fillMeta(keep?: ReturnType<typeof readMeta>) {
+      const d = design!;
+      // 수정 요청 중에 사용자가 직접 손본 값은 그대로 둔다.
+      mDesc.value = keep?.desc || d.description;
+      mCat.value = keep?.cat || d.category;
+      mTags.value = keep ? keep.tags.join(', ') : d.tags.join(', ');
+      mSlug.value = keep?.slug || d.slug;
+    }
+    function readMeta() {
+      return { desc: mDesc.value.trim(), cat: mCat.value, tags: mTags.value.split(',').map((t) => t.trim()).filter(Boolean), slug: slugify(mSlug.value) };
+    }
+
+    // ── 검토 화면
+    let blocks: Block[] = [];
+    function showReview() {
+      const d = design!;
+      $('stage-write').hidden = true; $('stage-review').hidden = false;
+      $('ai-summary').textContent = d.summary || '디자인 지시서를 만들었어요.';
+      $('ai-questions').innerHTML = '';
+      for (const q of d.questions) { const li = document.createElement('li'); li.textContent = q; $('ai-questions').appendChild(li); }
+      const sp = $('spell-list'); sp.innerHTML = '';
+      $('spell-card').hidden = d.spelling.length === 0;
+      d.spelling.forEach((s, idx) => {
+        const li = document.createElement('li');
+        const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = accepted.has(idx);
+        cb.onchange = () => { cb.checked ? accepted.add(idx) : accepted.delete(idx); render(); };
+        const box = document.createElement('div');
+        const s1 = document.createElement('s'); s1.textContent = s.before;
+        box.append(s1, ' → ', document.createTextNode(s.after));
+        const why = document.createElement('small'); why.textContent = s.reason; box.appendChild(why);
+        li.append(cb, box); sp.appendChild(li);
+      });
+      render();
+      window.scrollTo(0, 0);
+    }
+
+    const imageName = (file: string, n: number) => safeFileName(file, `img-${n + 1}`);
+    function imageFiles(): { file: string; name: string }[] {
+      const out: { file: string; name: string }[] = []; const used = new Set<string>();
+      items.forEach((it) => {
+        if (it.type !== 'image' || out.some((o) => o.file === it.file)) return;
+        let name = imageName(it.file, out.length); let n = 2;
+        while (used.has(name)) name = name.replace(/(\.\w+)?$/, `-${n++}$1`);
+        used.add(name); out.push({ file: it.file, name });
+      });
+      return out;
+    }
+
+    function render() {
+      blocks = assemble(items, design!, accepted);
+      $('pv-title').textContent = title.value.trim();
+      $('pv-body').innerHTML = toHtml(blocks, (f) => images.get(f)?.dataUrl ?? null);
+    }
+
+    // ── 게시
+    $('publish').onclick = async () => {
+      const gh = localStorage.getItem(K_GH);
+      const btn = $('publish') as HTMLButtonElement;
+      const m = readMeta();
+      if (!gh) { keysBox.hidden = false; say('review-msg', 'GitHub 토큰을 먼저 저장해 주세요.', true); return; }
+      if (!m.slug) { say('review-msg', '주소를 입력해 주세요.', true); return; }
+      if (!m.desc) { say('review-msg', '한 줄 정리를 입력해 주세요.', true); return; }
+      if (!verifyPreserved(items, design!, accepted, blocks)) { say('review-msg', '본문이 원문과 달라져서 게시를 멈췄어요. 다시 다듬어 주세요.', true); return; }
+      const files = imageFiles();
+      const missing = files.filter((f) => !images.has(f.file));
+      if (missing.length) { say('review-msg', `이미지 파일이 없어요: ${missing.map((x) => x.file || '(이름 없음)').join(', ')}. 글로 돌아가 이미지를 다시 넣어 주세요.`, true); return; }
+
+      const postPath = `src/content/posts/${m.slug}.md`;
+      btn.disabled = true; say('review-msg', '게시 중이에요…');
+      try {
+        if (await pathExists(gh, postPath)) throw new WriterError('exists', '같은 주소의 글이 이미 있어요. 주소를 바꿔 주세요.');
+        const dir = `images/posts/${m.slug}`;
+        for (const f of files) await putFile(gh, `public/${dir}/${f.name}`, images.get(f.file)!.base64, `Add image for post: ${m.slug}`);
+        const urlOf = (file: string) => `/${dir}/${files.find((x) => x.file === file)?.name ?? ''}`;
+        const thumb = $<HTMLInputElement>('m-thumb').checked && files[0] ? urlOf(files[0].file) : undefined;
+        const draft = $<HTMLInputElement>('m-draft').checked;
+        const d = new Date(); const pad = (n: number) => String(n).padStart(2, '0');
+        const md = frontMatter({
+          title: title.value.trim(), description: m.desc, pubDate: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
+          category: m.cat as any, tags: m.tags, thumbnail: thumb, draft,
+        }) + toMarkdown(blocks, urlOf);
+        await putFile(gh, postPath, utf8ToBase64(md), `${draft ? 'Add draft' : 'Publish post'}: ${title.value.trim()}`);
+        localStorage.removeItem(K_TITLE); localStorage.removeItem(K_BODY);
+        const link = draft ? '' : ` 약 20초 뒤 /posts/${m.slug}/ 에서 볼 수 있어요.`;
+        say('review-msg', `올렸어요.${link}`);
+      } catch (e) { fail('review-msg', e); btn.disabled = false; return; }
+      btn.disabled = true;
+    };
+  }
+</script>
