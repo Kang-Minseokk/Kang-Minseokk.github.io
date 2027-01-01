@@ -1,0 +1,13 @@
+# 일주일에 한 번 갱신을 제안한다. 새로 나온 버전은 7일 묵혀서, 갓 올라온 악성 버전을 피한다(보안 수정은 바로 제안된다).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    groups:
+      minor: { update-types: [minor, patch] }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }

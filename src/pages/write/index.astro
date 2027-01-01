@@ -15,14 +15,20 @@ const cats = CATEGORY_KEYS.map((k) => ({ key: k, label: CATEGORIES[k].label.ko }
       </div>
     </header>
 
-    <!-- 연결 설정: 키는 이 브라우저(localStorage)에만 저장된다 -->
+    <!-- 연결 설정: 키는 잠금 암호로 암호화해 이 브라우저에만 저장한다(src/lib/vault.ts) -->
     <section class="keys" id="keys" hidden>
       <h2>연결 설정</h2>
-      <p class="hint">두 키는 이 브라우저에만 저장돼요. 저장소에는 들어가지 않고, 각각 Claude(다듬기)와 GitHub(게시)로만 보내집니다.</p>
+      <form class="row" id="unlock" hidden>
+        <input id="u-pass" type="password" autocomplete="current-password" placeholder="잠금 암호" aria-label="잠금 암호" />
+        <button type="submit" class="primary">잠금 풀기</button>
+      </form>
+      <p class="hint">두 키는 잠금 암호로 암호화해서 이 브라우저에만 저장해요. 저장소에는 들어가지 않고, 각각 Claude(다듬기)와 GitHub(게시)로만 보내집니다. 탭을 닫으면 다시 잠겨요.</p>
       <label>Claude API 키 <input id="k-ai" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…" /></label>
       <p class="hint">console.anthropic.com → API Keys에서 만들고, Billing에서 월 사용 한도를 낮게 걸어 두세요.</p>
       <label>GitHub 토큰 <input id="k-gh" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…" /></label>
       <p class="hint">GitHub → Settings → Developer settings → Fine-grained tokens. Repository access는 <b>이 저장소 하나만</b>, Permissions는 <b>Contents: Read and write</b>만 주세요. 만료일은 짧게.</p>
+      <label>잠금 암호 (12자 이상) <input id="k-pass" type="password" autocomplete="new-password" /></label>
+      <p class="hint">다른 곳에서 쓰지 않는 문장으로 정해 주세요. 잊으면 되돌릴 수 없고, 키를 새로 만들어 넣으면 돼요.</p>
       <div class="row">
         <button type="button" class="primary" id="save-keys">저장</button>
         <button type="button" class="ghost" id="clear-keys">키 지우기</button>
@@ -38,7 +44,7 @@ const cats = CATEGORY_KEYS.map((k) => ({ key: k, label: CATEGORIES[k].label.ko }
         <button type="button" class="ghost" id="ins-hr">구분선</button>
         <button type="button" class="ghost" id="ins-h">소제목</button>
         <span class="count" id="count"></span>
-        <input type="file" id="file" accept="image/*" hidden />
+        <input type="file" id="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden />
       </div>
       <textarea id="body" spellcheck="false" placeholder="여기에는 글자만 써요. 문단은 빈 줄로 나눕니다.&#10;&#10;이미지나 디자인이 필요한 곳은 위 버튼으로 표시만 남기면, 다듬는 단계에서 알맞게 처리해요."></textarea>
       <div class="row">
@@ -157,6 +163,7 @@ const cats = CATEGORY_KEYS.map((k) => ({ key: k, label: CATEGORIES[k].label.ko }
   .card h3 small { font-weight: 400; color: var(--text-muted); margin-left: 0.4rem; font-size: 0.78rem; }
   label { display: block; font-size: 0.88rem; color: var(--text-muted); margin: 0.6rem 0; }
   label input[type='text'], label input[type='password'], label select { display: block; width: 100%; margin-top: 0.25rem; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 0.45rem 0.6rem; }
+  #unlock input { flex: 1; min-width: 12rem; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 0.45rem 0.6rem; }
   label.chk { display: flex; gap: 0.5rem; align-items: center; }
 
   .title { width: 100%; font: inherit; font-size: 1.7rem; font-weight: 700; color: var(--text); background: transparent; border: 0; border-bottom: 1px solid var(--border); padding: 0.5rem 0; outline: none; }
@@ -215,6 +222,7 @@ const cats = CATEGORY_KEYS.map((k) => ({ key: k, label: CATEGORIES[k].label.ko }
     pathExists, putFile, utf8ToBase64, safeFileName, slugify, WriterError, correctedTexts,
     type Design, type Item, type Block,
   } from '../../lib/writer';
+  import { seal, open, MIN_PASS } from '../../lib/vault';
   import { coverSvg, type Look } from '../../lib/look';
   import { CATEGORIES } from '../../categories';
   const CAT_LABEL: Record<string, string> = Object.fromEntries(Object.entries(CATEGORIES).map(([k, v]) => [k, v.label.ko]));
@@ -222,7 +230,10 @@ const cats = CATEGORY_KEYS.map((k) => ({ key: k, label: CATEGORIES[k].label.ko }
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
   // 이 화면은 Private에서 비밀번호를 열었을 때만 보인다(문패일 뿐, 실제 자물쇠는 GitHub 토큰).
-  if (sessionStorage.getItem('pv-open') !== '1') {
+  // 다른 사이트의 액자(iframe) 안에서는 아무것도 하지 않는다(클릭 가로채기 방지).
+  if (window.top !== window.self) {
+    document.body.replaceChildren();
+  } else if (sessionStorage.getItem('pv-open') !== '1') {
     location.replace('/private/');
   } else {
     $('wr').hidden = false;
@@ -230,7 +241,7 @@ const cats = CATEGORY_KEYS.map((k) => ({ key: k, label: CATEGORIES[k].label.ko }
   }
 
   function init() {
-    const K_AI = 'wr-ai', K_GH = 'wr-gh', K_TITLE = 'wr-title', K_BODY = 'wr-body';
+    const K_VAULT = 'wr-vault', K_AI = 'wr-ai', K_GH = 'wr-gh', K_TITLE = 'wr-title', K_BODY = 'wr-body';
     const title = $<HTMLInputElement>('title');
     const body = $<HTMLTextAreaElement>('body');
     const images = new Map<string, { dataUrl: string; base64: string; ext: string }>();
@@ -241,21 +252,44 @@ const cats = CATEGORY_KEYS.map((k) => ({ key: k, label: CATEGORIES[k].label.ko }
 
     // ── 연결 설정
     const keysBox = $('keys');
-    const aiKey = $<HTMLInputElement>('k-ai'), ghKey = $<HTMLInputElement>('k-gh');
-    aiKey.value = localStorage.getItem(K_AI) ?? '';
-    ghKey.value = localStorage.getItem(K_GH) ?? '';
-    if (!aiKey.value || !ghKey.value) keysBox.hidden = false;
+    const aiKey = $<HTMLInputElement>('k-ai'), ghKey = $<HTMLInputElement>('k-gh'), passIn = $<HTMLInputElement>('k-pass');
+    const unlockForm = $<HTMLFormElement>('unlock'), unlockPass = $<HTMLInputElement>('u-pass');
+    const keysMsg = (t: string, err = false) => { $('keys-msg').textContent = t; $('keys-msg').classList.toggle('err', err); };
+    // 풀린 키는 이 변수에만 있다. 예전 방식(암호화 없이 저장)의 키가 남아 있으면 읽어 두고, 저장할 때 지운다.
+    const keys = { ai: localStorage.getItem(K_AI) ?? '', gh: localStorage.getItem(K_GH) ?? '' };
+    const showKeys = () => {
+      unlockForm.hidden = !localStorage.getItem(K_VAULT) || Boolean(keys.ai || keys.gh);
+      aiKey.placeholder = keys.ai ? '들어 있음 (바꿀 때만 입력)' : 'sk-ant-…';
+      ghKey.placeholder = keys.gh ? '들어 있음 (바꿀 때만 입력)' : 'github_pat_…';
+    };
+    showKeys();
+    if (localStorage.getItem(K_AI) || localStorage.getItem(K_GH)) { keysBox.hidden = false; keysMsg('예전 방식으로 저장된 키가 있어요. 잠금 암호를 정하고 저장하면 암호화됩니다.', true); }
+    else if (!keys.ai || !keys.gh) keysBox.hidden = false;
     $('open-keys').onclick = () => { keysBox.hidden = !keysBox.hidden; };
-    $('save-keys').onclick = () => {
-      localStorage.setItem(K_AI, aiKey.value.trim());
-      localStorage.setItem(K_GH, ghKey.value.trim());
-      $('keys-msg').textContent = '저장했어요.';
-      if (aiKey.value && ghKey.value) setTimeout(() => { keysBox.hidden = true; $('keys-msg').textContent = ''; }, 700);
+    unlockForm.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      keysMsg('여는 중이에요…');
+      const text = await open(localStorage.getItem(K_VAULT) ?? '', unlockPass.value);
+      unlockPass.value = '';
+      if (text === null) { keysMsg('잠금 암호가 맞지 않아요.', true); return; }
+      Object.assign(keys, JSON.parse(text));
+      showKeys(); keysMsg(''); keysBox.hidden = true;
+    });
+    $('save-keys').onclick = async () => {
+      if (!unlockForm.hidden && !(aiKey.value.trim() && ghKey.value.trim())) { keysMsg('먼저 잠금을 풀거나, 두 키를 모두 새로 넣어 주세요.', true); return; }
+      if (passIn.value.length < MIN_PASS) { keysMsg(`잠금 암호를 ${MIN_PASS}자 이상으로 정해 주세요.`, true); return; }
+      keys.ai = aiKey.value.trim() || keys.ai;
+      keys.gh = ghKey.value.trim() || keys.gh;
+      localStorage.setItem(K_VAULT, await seal(JSON.stringify(keys), passIn.value));
+      localStorage.removeItem(K_AI); localStorage.removeItem(K_GH);
+      aiKey.value = ghKey.value = passIn.value = '';
+      showKeys(); keysMsg('암호화해서 저장했어요.');
+      if (keys.ai && keys.gh) setTimeout(() => { keysBox.hidden = true; keysMsg(''); }, 900);
     };
     $('clear-keys').onclick = () => {
-      localStorage.removeItem(K_AI); localStorage.removeItem(K_GH);
-      aiKey.value = ghKey.value = '';
-      $('keys-msg').textContent = '지웠어요.';
+      for (const k of [K_VAULT, K_AI, K_GH]) localStorage.removeItem(k);
+      keys.ai = keys.gh = aiKey.value = ghKey.value = passIn.value = '';
+      showKeys(); keysMsg('지웠어요.');
     };
 
     // ── 쓰기 + 임시저장
@@ -285,25 +319,30 @@ const cats = CATEGORY_KEYS.map((k) => ({ key: k, label: CATEGORIES[k].label.ko }
       const f = fileInput.files?.[0];
       fileInput.value = '';
       if (!f) return;
-      const img = await shrink(f);
+      let img: Awaited<ReturnType<typeof shrink>>;
+      try { img = await shrink(f); } catch { $('write-msg').textContent = '이 이미지는 넣을 수 없어요. JPG, PNG, WebP, GIF 파일로 골라 주세요.'; return; }
       images.set(f.name, img);
       insertAtCursor(`[이미지: ${f.name} | ]`);
       $('write-msg').textContent = '이미지는 이 화면을 닫기 전까지만 기억돼요. 다시 열면 다시 골라 주세요.';
     };
 
-    // 큰 사진은 줄여서 저장소가 무거워지지 않게 한다(GIF·SVG는 그대로).
+    // 사진은 모두 다시 그려서 저장한다: 크기를 줄이고, 사진에 숨은 촬영 위치(GPS) 같은 정보를 없앤다.
+    // SVG는 안에 스크립트를 담을 수 있어 받지 않는다. GIF는 움직임을 지키려고 그대로 둔다.
     async function shrink(f: File): Promise<{ dataUrl: string; base64: string; ext: string }> {
-      const ext = (f.name.split('.').pop() ?? 'jpg').toLowerCase();
-      const raw = await new Promise<string>((res) => { const r = new FileReader(); r.onload = () => res(r.result as string); r.readAsDataURL(f); });
-      if (/gif|svg/.test(f.type) || (f.size < 700_000 && ext !== 'heic')) return { dataUrl: raw, base64: raw.split(',')[1], ext };
+      const ext = ({ 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' } as Record<string, string>)[f.type];
+      if (!ext) throw new Error('unsupported');
+      const raw = await new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result as string); r.onerror = rej; r.readAsDataURL(f); });
       const im = new Image();
       await new Promise((res, rej) => { im.onload = res; im.onerror = rej; im.src = raw; });
+      if (ext === 'gif') return { dataUrl: raw, base64: raw.split(',')[1], ext };
       const scale = Math.min(1, 1600 / Math.max(im.width, im.height));
       const c = document.createElement('canvas');
       c.width = Math.round(im.width * scale); c.height = Math.round(im.height * scale);
       c.getContext('2d')!.drawImage(im, 0, 0, c.width, c.height);
-      const out = c.toDataURL('image/jpeg', 0.86);
-      return { dataUrl: out, base64: out.split(',')[1], ext: 'jpg' };
+      const keep = f.size < 700_000; // 작은 그림은 형식을 지키고(투명 배경 등), 큰 사진은 JPG로
+      const out = c.toDataURL(keep ? f.type : 'image/jpeg', 0.9);
+      const outExt = out.startsWith('data:image/png') ? 'png' : out.startsWith('data:image/webp') ? 'webp' : 'jpg';
+      return { dataUrl: out, base64: out.split(',')[1], ext: outExt };
     }
 
     // ── 다듬기
@@ -314,8 +353,8 @@ const cats = CATEGORY_KEYS.map((k) => ({ key: k, label: CATEGORIES[k].label.ko }
     };
 
     async function runDesign(prev: Design | null, msgId: string, btn: HTMLButtonElement) {
-      const key = localStorage.getItem(K_AI);
-      if (!key) { keysBox.hidden = false; say(msgId, 'Claude API 키를 먼저 저장해 주세요.', true); return false; }
+      const key = keys.ai;
+      if (!key) { keysBox.hidden = false; say(msgId, '연결 설정에서 잠금을 풀거나 Claude API 키를 저장해 주세요.', true); return false; }
       btn.disabled = true; say(msgId, 'AI가 글을 읽고 있어요…');
       try {
         design = await requestDesign(key, items, title.value.trim(), prev, feedback);
@@ -403,7 +442,7 @@ const cats = CATEGORY_KEYS.map((k) => ({ key: k, label: CATEGORIES[k].label.ko }
       window.scrollTo(0, 0);
     }
 
-    const imageName = (file: string, n: number) => safeFileName(file, `img-${n + 1}`);
+    const imageName = (file: string, n: number) => safeFileName(file, `img-${n + 1}`).replace(/\.\w+$/, '') + '.' + (images.get(file)?.ext ?? 'jpg'); // 확장자는 실제로 저장하는 형식을 따른다
     function imageFiles(): { file: string; name: string }[] {
       const out: { file: string; name: string }[] = []; const used = new Set<string>();
       items.forEach((it) => {
@@ -475,10 +514,10 @@ const cats = CATEGORY_KEYS.map((k) => ({ key: k, label: CATEGORIES[k].label.ko }
     }
 
     $('publish').onclick = async () => {
-      const gh = localStorage.getItem(K_GH);
+      const gh = keys.gh;
       const btn = $('publish') as HTMLButtonElement;
       const m = readMeta();
-      if (!gh) { keysBox.hidden = false; say('review-msg', 'GitHub 토큰을 먼저 저장해 주세요.', true); return; }
+      if (!gh) { keysBox.hidden = false; say('review-msg', '연결 설정에서 잠금을 풀거나 GitHub 토큰을 저장해 주세요.', true); return; }
       if (!m.slug) { say('review-msg', '주소를 입력해 주세요.', true); return; }
       if (!m.desc) { say('review-msg', '한 줄 정리를 입력해 주세요.', true); return; }
       if (!verifyPreserved(items, design!, accepted, blocks)) { say('review-msg', '본문이 원문과 달라져서 게시를 멈췄어요. 다시 다듬어 주세요.', true); return; }

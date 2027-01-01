@@ -3,6 +3,7 @@
 // 원칙: AI는 "본문 문장"을 쓰지 않는다. 디자인(소제목·강조·인용·구분선)과 메타(한 줄 정리·태그·주소)만 제안한다.
 // 본문 글자가 바뀔 수 있는 유일한 길은 오탈자 제안이고, 사용자가 하나씩 수락한 것만 반영된다.
 
+import { escHtml } from './html';
 import { TONES, COVERS, DIVIDERS, SIZES, sanitizeLook, type Look } from './look';
 
 export const CATEGORY_KEYS = ['research', 'study', 'thought', 'hobby'] as const;
@@ -230,15 +231,13 @@ const escMd = (t: string) =>
     .map((ln) => ln.replace(/^(\s*)([#>+-]|\d+[.)])(\s)/, '$1\\$2$3'))
     .join('\n');
 
-const escHtml = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-
 function mdInline(segs: Seg[]): string {
   return segs.map((s) => (s.strong ? `**${escMd(s.t.trim())}**` + (/\s$/.test(s.t) ? ' ' : '') : escMd(s.t))).join('');
 }
 
 export function toMarkdown(blocks: Block[], imageUrl: (file: string) => string): string {
   const parts = blocks.map((b) => {
-    if (b.k === 'h2') return `## ${escMd(b.text)}`;
+    if (b.k === 'h2') return `## ${b.added ? escMd(b.text).replace(/[\[\]`\\\n]/g, ' ') : escMd(b.text)}`; // AI가 만든 소제목에는 링크·코드가 들어갈 수 없다
     if (b.k === 'hr') return '---';
     if (b.k === 'img') return `![${b.caption.replace(/[\[\]]/g, '')}](${imageUrl(b.file)})`;
     const body = mdInline(b.segs).split('\n').join(b.quote ? '\n> ' : '  \n');
@@ -254,7 +253,7 @@ export function toHtml(blocks: Block[], imageSrc: (file: string) => string | nul
       if (b.k === 'hr') return '<hr>';
       if (b.k === 'img') {
         const src = imageSrc(b.file);
-        return src ? `<p><img src="${src}" alt="${escHtml(b.caption)}"></p>` : `<p class="miss">이미지 파일을 다시 선택해 주세요: ${escHtml(b.file || '(이름 없음)')}</p>`;
+        return src ? `<p><img src="${escHtml(src)}" alt="${escHtml(b.caption)}"></p>` : `<p class="miss">이미지 파일을 다시 선택해 주세요: ${escHtml(b.file || '(이름 없음)')}</p>`;
       }
       const inner = b.segs.map((s) => (s.strong ? `<strong>${escHtml(s.t)}</strong>` : escHtml(s.t))).join('').replace(/\n/g, '<br>');
       return b.quote ? `<blockquote><p>${inner}</p></blockquote>` : `<p>${inner}</p>`;

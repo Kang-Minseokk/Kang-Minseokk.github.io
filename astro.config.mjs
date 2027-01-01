@@ -2,6 +2,7 @@ import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
+import csp from './integrations/csp.mjs';
 
 export default defineConfig({
   site: 'https://kang-minseokk.github.io',
@@ -11,7 +12,7 @@ export default defineConfig({
     '/posts/daily-morning-study-mission': '/posts/morning-mission/',
   },
   // 비밀 공간(/private/)은 사이트맵에 넣지 않는다
-  integrations: [sitemap({ filter: (page) => !page.includes('/private') && !page.includes('/write') })],
+  integrations: [sitemap({ filter: (page) => !page.includes('/private') && !page.includes('/write') }), csp()],
   markdown: {
     remarkPlugins: [remarkMath],
     rehypePlugins: [rehypeKatex],
