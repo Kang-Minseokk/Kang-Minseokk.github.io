@@ -2,6 +2,7 @@
 import { render } from 'astro:content';
 import Bi from '../../components/Bi.astro';
 import Category from '../../components/Category.astro';
+import DownloadSlots from '../../components/DownloadSlots.astro';
 import Base from '../../layouts/Base.astro';
 import { getPosts, dateL } from '../../utils';
 import { coverSvg } from '../../lib/look';
@@ -41,6 +42,6 @@ const { title, title_en, description, pubDate, updatedDate, tags, category, tone
         {tags.map((t) => <a href={`/tags/${encodeURIComponent(t)}/`}>#{t}</a>)}
       </div>
     </header>
-    <div class="prose"><Content /></div>
+    <div class="prose">{post.body?.includes('data-download=') ? <DownloadSlots><Content /></DownloadSlots> : <Content />}</div>
   </article>
 </Base>

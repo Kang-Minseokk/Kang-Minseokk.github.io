@@ -1,0 +1,30 @@
+---
+// 본문의 <div data-download="키"></div> 자리를 내려받기 버튼으로 바꾼다. 내용은 src/data/downloads.ts
+import Bi from './Bi.astro';
+import { downloads } from '../data/downloads';
+
+const html = await Astro.slots.render('default');
+// 홀수 번째 조각이 키다
+const parts = html.split(/<div data-download="([\w-]+)"><\/div>/).map((text, i) => {
+  if (i % 2 === 0) return { text };
+  const item = downloads[text];
+  if (!item) throw new Error(`src/data/downloads.ts 에 '${text}' 항목이 없습니다.`);
+  return { item };
+});
+---
+{parts.map(({ text, item }) => item
+  ? <div class="download">
+      {item.url
+        ? <a class="btn" href={item.url}><Bi {...item.label} /></a>
+        : <span class="btn pending"><Bi ko={`${item.label.ko} (준비 중)`} en={`${item.label.en} (coming soon)`} /></span>}
+      <span class="info"><Bi {...item.info} /></span>
+    </div>
+  : <Fragment set:html={text} />)}
+
+<style>
+  .download { display: flex; flex-wrap: wrap; align-items: center; gap: 0.7rem 1rem; margin: 1.5rem 0; }
+  .download .btn { display: inline-block; padding: 0.6rem 1.3rem; border: 1px solid var(--text); border-radius: 10px; background: var(--text); color: var(--bg); font-weight: 600; text-decoration: none; }
+  .download a.btn:hover { opacity: 0.85; }
+  .download .pending { background: var(--bg-subtle); color: var(--text-muted); border: 1px dashed var(--border); cursor: not-allowed; }
+  .download .info { font-size: 0.9rem; color: var(--text-muted); }
+</style>
